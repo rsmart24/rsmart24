@@ -1,6 +1,11 @@
 
 const API_BASE = "https://api.businesskoro.com/api/v1/storefront";
 
+// Reuse catalog and schema work within a warm Worker isolate.
+let catalogCachePromise = null;
+let catalogCacheExpiresAt = 0;
+let orderSchemaPromise = null;
+
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
@@ -37,7 +42,7 @@ function isOutOfStock(product) {
     unavailableStates.includes(status) || unavailableStates.includes(stockText);
 }
 
-async function getCatalog(env) {
+async function fetchCatalogFromBusinessKoro(env) {
   const headers = apiHeaders(env);
   const allProducts = [];
   const seen = new Set();
@@ -84,6 +89,20 @@ async function getCatalog(env) {
   // Do not use Business Koro's division-level charges for customer checkout.
   return { products: allProducts, deliveryCharges: { insideDhaka: 70, outsideDhaka: 130 } };
 }
+
+
+async function getCatalog(env) {
+  const now = Date.now();
+  if (catalogCachePromise && now < catalogCacheExpiresAt) return catalogCachePromise;
+  catalogCacheExpiresAt = now + 15000;
+  catalogCachePromise = fetchCatalogFromBusinessKoro(env).catch(error => {
+    catalogCachePromise = null;
+    catalogCacheExpiresAt = 0;
+    throw error;
+  });
+  return catalogCachePromise;
+}
+
 
 
 function normalizeReviewPhone(value) {
@@ -224,7 +243,7 @@ async function enforcePhoneOrderRateLimit(phone, env) {
   return null;
 }
 
-async function ensureOrderSchema(env) {
+async function ensureOrderSchemaUncached(env) {
   requireDB(env);
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_login_attempts (ip_hash TEXT PRIMARY KEY, attempts INTEGER NOT NULL DEFAULT 0, window_started_at INTEGER NOT NULL, blocked_until INTEGER NOT NULL DEFAULT 0)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS public_order_rate_limits (ip_hash TEXT PRIMARY KEY, request_count INTEGER NOT NULL DEFAULT 0, window_started_at INTEGER NOT NULL, blocked_until INTEGER NOT NULL DEFAULT 0)").run();
@@ -278,6 +297,17 @@ async function ensureOrderSchema(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS dhamaaka_offer_settings (id INTEGER PRIMARY KEY CHECK (id = 1), product_id TEXT, discount_percent INTEGER NOT NULL DEFAULT 30, enabled INTEGER NOT NULL DEFAULT 0, updated_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS product_reviews (id INTEGER PRIMARY KEY AUTOINCREMENT, product_id TEXT NOT NULL, customer_name TEXT NOT NULL, customer_phone TEXT NOT NULL, phone_hash TEXT NOT NULL, rating INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5), comment TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(product_id, phone_hash))").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_product_reviews_public ON product_reviews(product_id, status, created_at DESC)").run();
+}
+
+
+async function ensureOrderSchema(env) {
+  if (!orderSchemaPromise) {
+    orderSchemaPromise = ensureOrderSchemaUncached(env).catch(error => {
+      orderSchemaPromise = null;
+      throw error;
+    });
+  }
+  return orderSchemaPromise;
 }
 
 async function getSettings(env) {
