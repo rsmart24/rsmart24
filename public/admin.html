@@ -148,6 +148,15 @@
     .new-order-alert-actions{display:flex;flex-wrap:wrap;gap:8px;flex:0 0 auto}
     .new-order-alert-actions button{padding:9px 12px;background:#b45309;color:#fff}
     .new-order-alert-actions .secondary{background:#475467}
+    .product-issue-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+    .product-issue-tools button{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:13px;background:#fff7ed;color:#9a3412;border:1px solid #fed7aa}
+    .product-issue-tools button:nth-child(2){background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
+    .product-issue-tools strong{font-size:20px}
+    .product-issue-list{padding:12px;border:1px solid #e5e9f0;border-radius:10px;margin:10px 0 16px;background:#f8fafc}
+    .product-issue-list button{display:block;width:100%;text-align:left;margin:6px 0;background:#fff;color:#172033;border:1px solid #e5e9f0;font-weight:500}
+    .product-issue-list button:hover{border-color:#087f5b}
+    .product-issue-target{outline:3px solid #f59e0b;outline-offset:3px}
+    @media(max-width:500px){.product-issue-tools{grid-template-columns:1fr}}
     .notification-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}
     .notification-status{margin:0;color:#667085;font-size:12px}
     .notification-controls button{flex:0 0 auto;background:#475467}
@@ -287,7 +296,12 @@ button.secondary{background:#e8f1eb;color:#24543a;border:1px solid #cfe1d3;box-s
       <nav class="admin-nav" aria-label="Admin sections"><button type="button" data-tab="products" aria-selected="true">পণ্য ব্যবস্থাপনা</button><button type="button" data-tab="dhamaaka" aria-selected="false">ধামাকা অফার</button><button type="button" data-tab="orders" aria-selected="false">অর্ডার ব্যবস্থাপনা</button><button type="button" data-tab="reviews" aria-selected="false">রিভিউ ব্যবস্থাপনা</button></nav>
       <div class="panel" id="products-panel">
         <h2>পণ্য ব্যবস্থাপনা</h2>
-        <p class="muted">বিক্রয়মূল্য, ক্যাটাগরি, মিডিয়া লিংক এবং পণ্যের দৃশ্যমানতা নিয়ন্ত্রণ করুন।</p>        <div class="admin-toolbar">
+        <p class="muted">বিক্রয়মূল্য, ক্যাটাগরি, মিডিয়া লিংক এবং পণ্যের দৃশ্যমানতা নিয়ন্ত্রণ করুন।</p>        <div class="product-issue-tools" aria-label="অসম্পূর্ণ পণ্যের তালিকা">
+          <button type="button" id="show-missing-price">দাম নেই <strong id="missing-price-count">০</strong></button>
+          <button type="button" id="show-missing-media">ছবি ও ভিডিও দেখুন লিংক নেই <strong id="missing-media-count">০</strong></button>
+        </div>
+        <div id="product-issue-list" class="product-issue-list hidden" aria-live="polite"></div>
+        <div class="admin-toolbar">
           <input id="product-search" type="search" placeholder="পণ্যের নাম দিয়ে খুঁজুন..." aria-label="পণ্য খুঁজুন">
           <select id="product-stock-filter" aria-label="স্টক অনুযায়ী পণ্য"><option value="all">সব পণ্য</option><option value="in">শুধু স্টকে আছে</option><option value="out">শুধু স্টক আউট</option></select>
           <button type="button" class="secondary" id="refresh-products">পণ্য রিফ্রেশ</button>
@@ -473,6 +487,40 @@ button.secondary{background:#e8f1eb;color:#24543a;border:1px solid #cfe1d3;box-s
       logoutButton.classList.add("hidden");
     }
 
+
+    function updateProductIssueOptions() {
+      const missingPrice = adminProducts.filter(p => p.sellingPrice == null || !Number.isFinite(Number(p.sellingPrice)) || Number(p.sellingPrice) <= 0);
+      const missingMedia = adminProducts.filter(p => !String(p.mediaUrl || "").trim());
+      document.querySelector("#missing-price-count").textContent = missingPrice.length.toLocaleString("bn-BD");
+      document.querySelector("#missing-media-count").textContent = missingMedia.length.toLocaleString("bn-BD");
+    }
+    function showProductIssueList(type) {
+      const box = document.querySelector("#product-issue-list");
+      const items = type === "price"
+        ? adminProducts.filter(p => p.sellingPrice == null || !Number.isFinite(Number(p.sellingPrice)) || Number(p.sellingPrice) <= 0)
+        : adminProducts.filter(p => !String(p.mediaUrl || "").trim());
+      const label = type === "price" ? "দাম নেই" : "ছবি ও ভিডিও দেখুন লিংক নেই";
+      box.classList.remove("hidden");
+      box.innerHTML = "<b>" + label + " — " + items.length.toLocaleString("bn-BD") + "টি পণ্য</b>" +
+        (items.length ? items.map(p => '<button type="button" data-issue-product="' + escapeHTML(p.id) + '" data-issue-type="' + type + '">' + escapeHTML(p.name || "নাম নেই") + ' · ID: ' + escapeHTML(p.id) + '</button>').join("") : '<p class="muted">এই মুহূর্তে কোনো পণ্য নেই।</p>');
+      box.querySelectorAll("[data-issue-product]").forEach(button => button.addEventListener("click", () => {
+        const id = button.dataset.issueProduct;
+        document.querySelectorAll(".product-issue-target").forEach(card => card.classList.remove("product-issue-target"));
+        const card = document.querySelector("#product-card-" + CSS.escape(id));
+        if (!card) return;
+        document.querySelector('[data-tab="products"]').click();
+        document.querySelector("#product-search").value = "";
+        document.querySelector("#product-stock-filter").value = "all";
+        applyProductFilters();
+        card.classList.add("product-issue-target");
+        card.scrollIntoView({ behavior: "smooth", block: "center" });
+        const field = card.querySelector(button.dataset.issueType === "price" ? 'input[id^="price-"]' : 'input[id^="media-url-"]');
+        if (field) { field.focus({ preventScroll: true }); field.select?.(); }
+      }));
+    }
+    document.querySelector("#show-missing-price").addEventListener("click", () => showProductIssueList("price"));
+    document.querySelector("#show-missing-media").addEventListener("click", () => showProductIssueList("media"));
+
     async function loadProducts() {
       const result = await api("/api/admin/products");
       adminProducts = Array.isArray(result.data) ? result.data : [];
@@ -483,8 +531,9 @@ button.secondary{background:#e8f1eb;color:#24543a;border:1px solid #cfe1d3;box-s
         return;
       }
 
+      updateProductIssueOptions();
       productsBox.innerHTML = result.data.map(p => `
-        <article class="product">
+        <article class="product" id="product-card-${escapeHTML(p.id)}" data-product-id="${escapeHTML(p.id)}" data-missing-price="${p.sellingPrice == null || !Number.isFinite(Number(p.sellingPrice)) || Number(p.sellingPrice) <= 0 ? "yes" : "no"}" data-missing-media="${!String(p.mediaUrl || "").trim() ? "yes" : "no"}">
           <div>
             ${p.images && p.images[0]
               ? `<img src="${escapeHTML(p.images[0])}" alt="">`
@@ -578,6 +627,7 @@ button.secondary{background:#e8f1eb;color:#24543a;border:1px solid #cfe1d3;box-s
 })
             });
             alert("পণ্যের সেটিংস সংরক্ষণ হয়েছে।");
+            await loadProducts();
           } catch (error) {
             alert(error.message);
           } finally {
