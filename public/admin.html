@@ -296,7 +296,20 @@ button.secondary{background:#e8f1eb;color:#24543a;border:1px solid #cfe1d3;box-s
       <nav class="admin-nav" aria-label="Admin sections"><button type="button" data-tab="products" aria-selected="true">পণ্য ব্যবস্থাপনা</button><button type="button" data-tab="dhamaaka" aria-selected="false">ধামাকা অফার</button><button type="button" data-tab="orders" aria-selected="false">অর্ডার ব্যবস্থাপনা</button><button type="button" data-tab="reviews" aria-selected="false">রিভিউ ব্যবস্থাপনা</button></nav>
       <div class="panel" id="products-panel">
         <h2>পণ্য ব্যবস্থাপনা</h2>
-        <p class="muted">বিক্রয়মূল্য, ক্যাটাগরি, মিডিয়া লিংক এবং পণ্যের দৃশ্যমানতা নিয়ন্ত্রণ করুন।</p>        <div class="product-issue-tools" aria-label="অসম্পূর্ণ পণ্যের তালিকা">
+        <p class="muted">বিক্রয়মূল্য, ক্যাটাগরি, মিডিয়া লিংক এবং পণ্যের দৃশ্যমানতা নিয়ন্ত্রণ করুন।</p>        <section class="product-relink-panel" style="margin:14px 0;padding:14px;border:1px solid #dbe3ee;border-radius:12px;background:#f8fafc">
+          <h3 style="margin:0 0 6px">Product ID পরিবর্তন হলে পুরোনো তথ্য যুক্ত করুন</h3>
+          <p class="muted" style="margin:0 0 10px">Business Koro-তে একই পণ্য নতুন ID পেলে পুরোনো পণ্যের সংরক্ষিত দাম, ক্যাটাগরি ও মিডিয়া লিংক নতুন পণ্যে স্থানান্তর করুন।</p>
+          <div class="fields">
+            <label>পুরোনো পণ্য
+              <select id="relink-old-product"><option value="">পুরোনো পণ্য নির্বাচন করুন</option></select>
+            </label>
+            <label>নতুন পণ্য
+              <select id="relink-new-product"><option value="">নতুন পণ্য নির্বাচন করুন</option></select>
+            </label>
+          </div>
+          <button type="button" id="relink-product-button">পুরোনো তথ্য যুক্ত করুন</button>
+        </section>
+        <div class="product-issue-tools" aria-label="অসম্পূর্ণ পণ্যের তালিকা">
           <button type="button" id="show-missing-price">দাম নেই <strong id="missing-price-count">০</strong></button>
           <button type="button" id="show-missing-media">ছবি ও ভিডিও দেখুন লিংক নেই <strong id="missing-media-count">০</strong></button>
         </div>
@@ -521,6 +534,22 @@ button.secondary{background:#e8f1eb;color:#24543a;border:1px solid #cfe1d3;box-s
     document.querySelector("#show-missing-price").addEventListener("click", () => showProductIssueList("price"));
     document.querySelector("#show-missing-media").addEventListener("click", () => showProductIssueList("media"));
 
+    document.querySelector("#relink-product-button").addEventListener("click", async () => {
+      const oldProductId = document.querySelector("#relink-old-product").value;
+      const newProductId = document.querySelector("#relink-new-product").value;
+      if (!oldProductId || !newProductId) return alert("পুরোনো ও নতুন দুইটি পণ্য নির্বাচন করুন।");
+      if (oldProductId === newProductId) return alert("একই পণ্য নির্বাচন করা যাবে না।");
+      if (!confirm("পুরোনো পণ্যের সংরক্ষিত সেটিংস নতুন Product ID-তে যুক্ত করবেন? নতুন পণ্যে আগে থেকেই সেটিংস থাকলে সেগুলো অক্ষত থাকবে।")) return;
+      const button = document.querySelector("#relink-product-button");
+      button.disabled = true;
+      try {
+        const result = await api("/api/admin/products/relink", { method: "POST", body: JSON.stringify({ oldProductId, newProductId }) });
+        alert(result.message || "পুরোনো তথ্য যুক্ত হয়েছে।");
+        await loadProducts();
+      } catch (error) { alert(error.message); }
+      finally { button.disabled = false; }
+    });
+
     async function loadProducts() {
       const result = await api("/api/admin/products");
       adminProducts = Array.isArray(result.data) ? result.data : [];
@@ -532,6 +561,14 @@ button.secondary{background:#e8f1eb;color:#24543a;border:1px solid #cfe1d3;box-s
       }
 
       updateProductIssueOptions();
+      const oldSelect = document.querySelector("#relink-old-product");
+      const newSelect = document.querySelector("#relink-new-product");
+      const productOptions = result.data.map(p => '<option value="' + escapeHTML(p.id) + '">' + escapeHTML(p.name || "নাম নেই") + ' · ID: ' + escapeHTML(p.id) + '</option>').join("");
+      const previousOld = oldSelect.value, previousNew = newSelect.value;
+      oldSelect.innerHTML = '<option value="">পুরোনো পণ্য নির্বাচন করুন</option>' + productOptions;
+      newSelect.innerHTML = '<option value="">নতুন পণ্য নির্বাচন করুন</option>' + productOptions;
+      if (result.data.some(p => String(p.id) === previousOld)) oldSelect.value = previousOld;
+      if (result.data.some(p => String(p.id) === previousNew)) newSelect.value = previousNew;
       productsBox.innerHTML = result.data.map(p => `
         <article class="product" id="product-card-${escapeHTML(p.id)}" data-product-id="${escapeHTML(p.id)}" data-missing-price="${p.sellingPrice == null || !Number.isFinite(Number(p.sellingPrice)) || Number(p.sellingPrice) <= 0 ? "yes" : "no"}" data-missing-media="${!String(p.mediaUrl || "").trim() ? "yes" : "no"}">
           <div>
