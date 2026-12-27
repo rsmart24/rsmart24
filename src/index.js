@@ -1,10 +1,10 @@
 
 const API_BASE = "https://api.businesskoro.com/api/v1/storefront";
 
-// Reuse catalog and schema work within a warm Worker isolate.
-let catalogCachePromise = null;
+// Cache only completed values across Worker requests; never retain request-bound Promises.
+let catalogCacheValue = null;
 let catalogCacheExpiresAt = 0;
-let orderSchemaPromise = null;
+let orderSchemaReady = false;
 
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
@@ -93,14 +93,11 @@ async function fetchCatalogFromBusinessKoro(env) {
 
 async function getCatalog(env) {
   const now = Date.now();
-  if (catalogCachePromise && now < catalogCacheExpiresAt) return catalogCachePromise;
-  catalogCacheExpiresAt = now + 15000;
-  catalogCachePromise = fetchCatalogFromBusinessKoro(env).catch(error => {
-    catalogCachePromise = null;
-    catalogCacheExpiresAt = 0;
-    throw error;
-  });
-  return catalogCachePromise;
+  if (catalogCacheValue && now < catalogCacheExpiresAt) return catalogCacheValue;
+  const catalog = await fetchCatalogFromBusinessKoro(env);
+  catalogCacheValue = catalog;
+  catalogCacheExpiresAt = Date.now() + 15000;
+  return catalog;
 }
 
 
@@ -303,13 +300,9 @@ async function ensureOrderSchemaUncached(env) {
 
 
 async function ensureOrderSchema(env) {
-  if (!orderSchemaPromise) {
-    orderSchemaPromise = ensureOrderSchemaUncached(env).catch(error => {
-      orderSchemaPromise = null;
-      throw error;
-    });
-  }
-  return orderSchemaPromise;
+  if (orderSchemaReady) return;
+  await ensureOrderSchemaUncached(env);
+  orderSchemaReady = true;
 }
 
 async function getSettings(env) {
