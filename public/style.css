@@ -4403,3 +4403,13 @@ body.image-lightbox-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .product-detail-image img { transition: none; }
 }
+
+
+/* RS MART CUSTOMER SERVICE AND ORDER CONFIRMATION REFINEMENT */
+.order-success-card { max-height:min(90vh,760px); overflow-y:auto; }
+.order-success-card .order-success-next-step { margin:10px 0 0; padding:10px 12px; border:1px solid #f2e3c7; border-radius:9px; background:#fffaf0; color:#735321; font-size:12px; }
+.order-success-help-links { display:flex; flex-wrap:wrap; justify-content:center; gap:8px 14px; margin:13px 0 2px; }
+.order-success-help-links a { color:#b42332; font-size:12px; font-weight:700; text-decoration:none; }
+.order-success-help-links a:hover { text-decoration:underline; }
+.order-success-help-links a:focus-visible { outline:2px solid #c90018; outline-offset:3px; border-radius:3px; }
+@media(max-width:480px) { .order-success-card { padding:24px 17px; } .order-success-card h2 { font-size:20px; } .order-success-help-links { gap:7px 11px; } }
