@@ -352,9 +352,14 @@ orderSection.addEventListener("click", event => {
 });
 
 document.addEventListener("keydown", event => {
-  if (!productImageLightbox?.hidden && event.key === "Escape") {
-    event.preventDefault();
-    closeProductImageLightbox();
+  if (!productImageLightbox?.hidden) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeProductImageLightbox();
+    } else if (event.key === "Tab") {
+      event.preventDefault();
+      document.querySelector("#product-image-lightbox-close")?.focus();
+    }
     return;
   }
   if (orderSection.hidden) return;
