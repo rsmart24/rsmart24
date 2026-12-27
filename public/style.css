@@ -3926,3 +3926,171 @@ body.order-modal-open {
 @media(prefers-reduced-motion:reduce){
  .product-card,.product-image img,.banner-slide,.banner-arrow{transition:none!important}
 }
+
+
+/* ===== RS MART PRODUCT CARD DESIGN REFINEMENT =====
+   Visual-only improvements; product data and cart/order handlers remain unchanged. */
+.products-grid{align-items:stretch}
+.product-card{
+  display:flex;
+  flex-direction:column;
+  border:1px solid #e7ebf0;
+  border-radius:14px;
+  background:#fff;
+  box-shadow:0 3px 13px rgba(15,35,55,.045);
+  transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease;
+}
+.product-card:hover{
+  transform:translateY(-4px);
+  border-color:#d5dfeb;
+  box-shadow:0 12px 28px rgba(15,35,55,.11);
+}
+.product-image{
+  position:relative;
+  isolation:isolate;
+  background:linear-gradient(145deg,#f7f9fc 0%,#eef2f7 100%);
+}
+.product-image:after{
+  content:"";
+  position:absolute;
+  inset:auto 12% 0;
+  height:1px;
+  background:linear-gradient(90deg,transparent,rgba(20,40,60,.08),transparent);
+  pointer-events:none;
+}
+.product-image img{
+  position:relative;
+  z-index:0;
+  padding:clamp(10px,1.4vw,18px);
+  transition:transform .28s ease;
+}
+.product-card:hover .product-image img{transform:scale(1.045)}
+.product-info{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  padding:14px;
+}
+.product-info h3{
+  min-height:3.05em;
+  margin:0;
+  color:#172b3e;
+  font-size:clamp(13px,1.05vw,15px);
+  font-weight:700;
+  line-height:1.52;
+}
+.product-bottom{
+  min-height:52px;
+  margin:0;
+  align-items:center;
+}
+.product-info .price{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:4px;
+  color:#d65a12;
+  font-family:Inter,"Hind Siliguri",sans-serif;
+  font-size:15px;
+  font-weight:800;
+}
+.product-info .price strong{
+  display:inline-flex;
+  align-items:center;
+  min-height:31px;
+  padding:5px 10px;
+  border:1px solid #ffdfc5;
+  border-radius:8px;
+  background:#fff5ec;
+  color:#c64d08;
+  font-size:16px;
+  line-height:1.2;
+  white-space:nowrap;
+}
+.product-info .price .old-price{
+  display:block;
+  margin:0;
+  color:#929baa;
+  font-size:11px;
+  font-weight:500;
+  line-height:1.2;
+}
+.product-card-actions{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:8px;
+  margin-top:auto;
+}
+.product-card-actions button{
+  min-width:0;
+  min-height:40px;
+  padding:8px 9px;
+  border:0;
+  border-radius:8px;
+  font-family:"Hind Siliguri",Inter,sans-serif;
+  font-size:12px;
+  font-weight:800;
+  line-height:1.25;
+  cursor:pointer;
+  transition:background .18s ease,transform .18s ease,box-shadow .18s ease;
+}
+.product-card-actions .buy-button{
+  background:#f47716;
+  color:#fff;
+  box-shadow:0 3px 8px rgba(244,119,22,.18);
+}
+.product-card-actions .buy-button:hover{
+  background:#df6108;
+  box-shadow:0 5px 12px rgba(244,119,22,.24);
+}
+.product-card-actions .card-cart-button{
+  background:#10283c;
+  color:#fff;
+}
+.product-card-actions .card-cart-button:hover{background:#1b405d}
+.product-card-actions button:active{transform:translateY(1px)}
+.product-card-actions button:focus-visible{
+  outline:3px solid rgba(8,127,232,.28);
+  outline-offset:2px;
+}
+.product-card-actions button:disabled{
+  box-shadow:none;
+  opacity:.52;
+  cursor:not-allowed;
+}
+.product-card.is-out-of-stock .product-image img{filter:blur(2px);opacity:.68}
+.stock-out-overlay{
+  z-index:2;
+  padding:9px 16px;
+  border:1px solid rgba(255,255,255,.4);
+  border-radius:8px;
+  background:rgba(16,35,52,.82);
+  font-weight:800;
+}
+.product-advance-discount-badge{
+  z-index:3;
+  top:10px;
+  left:10px;
+  right:auto;
+  border-radius:8px;
+}
+@media(max-width:760px){
+  .product-info{gap:8px;padding:10px}
+  .product-info h3{min-height:3.1em;font-size:12px;line-height:1.5}
+  .product-bottom{min-height:46px}
+  .product-info .price strong{min-height:28px;padding:4px 8px;font-size:14px}
+  .product-info .price .old-price{font-size:10px}
+  .product-card-actions{gap:6px}
+  .product-card-actions button{min-height:36px;padding:7px 5px;font-size:11px}
+}
+@media(max-width:380px){
+  .product-info{padding:8px;gap:7px}
+  .product-info h3{font-size:11px}
+  .product-info .price strong{font-size:13px}
+  .product-card-actions{grid-template-columns:1fr;gap:5px}
+  .product-card-actions button{min-height:33px;font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+  .product-card,.product-image img,.product-card-actions button{transition:none!important}
+}
