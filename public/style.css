@@ -3851,3 +3851,78 @@ body.order-modal-open {
 .review-card-meta{display:inline-flex;align-items:center;gap:8px}
 .review-card-demo{border-style:dashed;background:#fffdf8}
 @media(max-width:650px){.reviews-demo-notice{flex-wrap:wrap;gap:6px}.review-card-meta{gap:5px}}
+
+
+/* ===== RS MART RESPONSIVE HOMEPAGE REFINEMENT =====
+   Keeps existing banners, products, cart and checkout behavior unchanged. */
+.store-main{width:100%;min-width:0;overflow-x:clip}
+.main-header-inner{width:min(1500px,100%);grid-template-columns:minmax(180px,260px) minmax(0,1fr) auto;gap:clamp(12px,2vw,24px)}
+.main-header .brand{min-width:0}
+.main-header .brand-logo{max-width:100%;height:auto;object-fit:contain}
+.main-header .header-search{min-width:0}
+.category-nav-inner{width:min(1500px,100%);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.category-nav-inner::-webkit-scrollbar{display:none}
+.hero-banner{width:min(1440px,94%);margin:clamp(14px,2.5vw,28px) auto;border-radius:clamp(10px,1.3vw,18px)}
+.banner-slider{width:100%;height:auto;aspect-ratio:1216/380!important}
+.banner-slides,.banner-slide{min-width:0}
+.banner-slide img{width:100%;height:100%;object-fit:contain!important;object-position:center}
+.trust-row{width:min(1320px,92%);margin:0 auto 28px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.products-section{width:min(1440px,100%);padding-left:clamp(14px,4vw,56px);padding-right:clamp(14px,4vw,56px)}
+.products-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,1.6vw,22px)}
+.product-card{min-width:0}
+.product-image{height:clamp(170px,19vw,250px)}
+.product-info h3{overflow-wrap:anywhere}
+.site-footer{width:100%;min-width:0}
+@media(max-width:1050px){
+ .main-header-inner{grid-template-columns:minmax(150px,210px) minmax(0,1fr) auto;gap:14px;padding-left:3%;padding-right:3%}
+ .main-header .brand-logo{max-width:190px}
+ .products-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .product-image{height:clamp(165px,23vw,220px)}
+}
+@media(max-width:760px){
+ .main-header-inner{min-height:0;grid-template-columns:minmax(0,1fr) auto;gap:10px 12px;padding:10px 14px}
+ .main-header .brand{grid-column:1;grid-row:1;align-items:flex-start}
+ .main-header .brand-logo{width:auto;max-width:min(46vw,175px);max-height:52px}
+ .brand-name{font-size:18px}
+ .header-cart{grid-column:2;grid-row:1;min-height:40px;padding:0 12px;white-space:nowrap}
+ .main-header .header-search{grid-column:1/-1;grid-row:2;width:100%;max-width:none;height:43px}
+ .main-header .header-search input{font-size:14px;padding:0 13px}
+ .main-header .header-search button{width:46px;height:39px;font-size:25px}
+ .category-nav-inner{min-height:48px;padding:5px 10px;gap:6px}
+ .category-nav-inner a{min-height:38px;height:auto;padding:0 11px;font-size:12px;gap:6px}
+ .category-nav-inner a span{font-size:16px}
+ .hero-banner{width:96%;margin:12px auto 16px;border-radius:10px}
+ .banner-slider{aspect-ratio:1216/380!important}
+ .banner-arrow{width:31px;height:31px;font-size:13px}
+ .banner-prev{left:7px}.banner-next{right:7px}
+ .banner-dots{bottom:6px;gap:5px}
+ .banner-dots button{width:6px;height:6px}
+ .banner-dots button.active{width:17px}
+ .trust-row{width:96%;margin:0 auto 18px;padding:12px 8px;gap:7px}
+ .trust-row div{min-width:0}
+ .trust-row b{font-size:11px;line-height:1.35}
+ .trust-row span{font-size:10px;line-height:1.45}
+ .products-section{width:100%;padding:28px 13px 40px}
+ .products-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+ .product-image{height:clamp(135px,39vw,190px)}
+ .product-info{padding:10px}
+ .product-info h3{min-height:40px;font-size:12px;line-height:1.45}
+ .product-bottom{gap:6px}
+ .buy-button{min-height:33px;padding:6px 9px;font-size:11px}
+}
+@media(max-width:380px){
+ .main-header-inner{padding-left:10px;padding-right:10px}
+ .main-header .brand-logo{max-width:42vw;max-height:45px}
+ .header-cart{min-height:36px;padding:0 8px;font-size:11px}
+ .trust-row{gap:5px;padding-left:5px;padding-right:5px}
+ .trust-row b{font-size:10px}
+ .trust-row span{font-size:9px}
+ .products-grid{gap:8px}
+ .product-info{padding:8px}
+ .product-info h3{font-size:11px}
+ .price{font-size:12px}
+ .buy-button{padding:5px 7px;font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ .product-card,.product-image img,.banner-slide,.banner-arrow{transition:none!important}
+}
