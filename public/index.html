@@ -28,6 +28,7 @@
     "url": "https://rsmart.shopbase.workers.dev/"
   }
   </script>
+  <script type="application/ld+json" id="product-list-structured-data">{"@context":"https://schema.org","@type":"ItemList","itemListElement":[]}</script>
   <title>RS Mart বাংলাদেশ | স্মার্ট গ্যাজেট, ফ্যাশন ও অনলাইন শপিং</title>
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-GVZY93Q6E3"></script>
@@ -41,7 +42,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css?v=storefront-refresh-20261227-1">
+  <link rel="stylesheet" href="/style.css?v=product-detail-20261227-1">
 
   <!-- Meta Pixel Code -->
   <script>
@@ -215,6 +216,7 @@
         <button type="button" class="detail-add-cart" id="detail-add-cart">🛒 Add to Cart</button>
         <button type="button" class="detail-multi-order" id="detail-multi-order">আরও পণ্য যোগ করুন</button>
       </div>
+      <p class="detail-order-reassurance"><span>✓</span> ক্যাশ অন ডেলিভারি <span>•</span> সারা বাংলাদেশে ডেলিভারি <span>•</span> অর্ডারের আগে তথ্য যাচাই করুন</p>
       <section class="product-reviews" id="product-reviews" aria-labelledby="reviews-heading">
         <div class="reviews-heading-row"><div><h3 id="reviews-heading">ক্রেতাদের রিভিউ</h3></div><span class="reviews-average" id="reviews-average">—</span></div>
         <div id="reviews-rating-breakdown" class="reviews-rating-breakdown" aria-label="স্টার অনুযায়ী রেটিং" hidden></div>
@@ -315,6 +317,12 @@
 
   <a class="floating-shop" href="#products" aria-label="Shop products"><span>♧</span></a>
   <button type="button" class="floating-cart" id="floating-cart" aria-label="কার্ট খুলুন">🛒<span id="floating-cart-count">0</span></button>
+  <div class="product-image-lightbox" id="product-image-lightbox" role="dialog" aria-modal="true" aria-label="পণ্যের বড় ছবি" hidden>
+    <button type="button" class="product-image-lightbox-close" id="product-image-lightbox-close" aria-label="ছবি বন্ধ করুন">×</button>
+    <img id="product-image-lightbox-img" alt="">
+    <p id="product-image-lightbox-caption"></p>
+  </div>
+
   <footer class="site-footer">
     <div class="footer-main">
       <div class="footer-about">
@@ -389,6 +397,6 @@
     })();
   </script>
 
-  <script src="/app.js?v=meta-events-20261119-1"></script>
+  <script src="/app.js?v=product-detail-20261227-1"></script>
 </body>
 </html>

@@ -4268,3 +4268,138 @@ body.order-modal-open {
   }
 }
 /* ===== END RS MART RESPONSIVE REFINEMENT ===== */
+
+
+/* ===== RS MART PRODUCT DETAIL, IMAGE ZOOM, CHECKOUT AND SEO REFINEMENT ===== */
+.product-detail-section {
+  padding: clamp(22px, 4vw, 54px) clamp(14px, 4vw, 5%);
+}
+.product-detail-layout {
+  max-width: 1180px;
+  gap: clamp(22px, 4vw, 48px);
+}
+.product-detail-image {
+  position: relative;
+  min-height: clamp(280px, 42vw, 500px);
+  background: linear-gradient(145deg, #fff, #f4f7fb);
+  cursor: zoom-in;
+}
+.product-detail-image img {
+  height: clamp(280px, 42vw, 500px);
+  max-height: 70vh;
+  padding: clamp(14px, 3vw, 28px);
+  transition: transform .25s ease;
+}
+.product-detail-image:hover img { transform: scale(1.025); }
+.detail-image-zoom {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  min-height: 40px;
+  padding: 8px 13px;
+  border: 1px solid rgba(16,24,40,.12);
+  border-radius: 999px;
+  background: rgba(255,255,255,.94);
+  color: #142033;
+  box-shadow: 0 4px 16px rgba(16,24,40,.12);
+  font: 600 12px "Hind Siliguri", sans-serif;
+  cursor: zoom-in;
+}
+.detail-image-zoom:focus-visible,
+.product-image-lightbox-close:focus-visible {
+  outline: 3px solid #087fe8;
+  outline-offset: 3px;
+}
+.detail-order-reassurance {
+  margin: 12px 0 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  color: #526173;
+  font: 500 12px/1.7 "Hind Siliguri", sans-serif;
+}
+.detail-order-reassurance span:first-child { color: #079b43; font-weight: 800; }
+.detail-description-section {
+  padding: 18px 20px;
+  border: 1px solid #e7ebf0;
+  border-radius: 12px;
+  background: #fff;
+}
+.detail-description-section h3 { margin-top: 0; }
+.detail-description {
+  color: #475467;
+  font-size: 14px;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+.detail-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.detail-actions button { min-height: 48px; }
+.detail-actions .detail-multi-order { grid-column: 1 / -1; }
+.product-image-lightbox[hidden] { display: none !important; }
+.product-image-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 56px 18px 24px;
+  background: rgba(3, 13, 22, .96);
+}
+.product-image-lightbox img {
+  display: block;
+  width: min(100%, 1100px);
+  height: min(78vh, 850px);
+  object-fit: contain;
+}
+.product-image-lightbox p {
+  max-width: 90%;
+  margin: 0;
+  color: #fff;
+  font: 600 14px/1.5 "Hind Siliguri", sans-serif;
+  text-align: center;
+}
+.product-image-lightbox-close {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  width: 46px;
+  height: 46px;
+  border: 1px solid rgba(255,255,255,.35);
+  border-radius: 50%;
+  background: rgba(255,255,255,.12);
+  color: #fff;
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+}
+body.image-lightbox-open { overflow: hidden; }
+@media (max-width: 760px) {
+  .product-detail-section { padding: 18px 12px 30px; }
+  .product-detail-layout { gap: 18px; }
+  .product-detail-image,
+  .product-detail-image img { min-height: 250px; height: min(76vw, 360px); }
+  .product-detail-info h2 { font-size: clamp(21px, 6vw, 27px); line-height: 1.45; }
+  .detail-price { font-size: 24px; }
+  .detail-actions { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .detail-actions button { min-height: 46px; padding: 9px 8px; font-size: 13px; }
+  .detail-order-reassurance { font-size: 11px; gap: 5px; }
+  .detail-description-section { padding: 15px; }
+  .product-image-lightbox { padding: 62px 10px 20px; }
+  .product-image-lightbox img { height: 75vh; }
+}
+@media (max-width: 380px) {
+  .detail-actions { grid-template-columns: 1fr; }
+  .detail-actions .detail-multi-order { grid-column: auto; }
+  .detail-image-zoom { right: 8px; bottom: 8px; min-height: 36px; font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .product-detail-image img { transition: none; }
+}
