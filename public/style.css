@@ -4475,3 +4475,6 @@ body.image-lightbox-open { overflow: hidden; }
   .footer-links a,.footer-socials a,.footer-whatsapp { transition:none!important; }
 }
 /* ===== END RS MART COLORFUL FOOTER REFRESH ===== */
+
+
+.product-card.is-share-target{outline:3px solid #f59e0b;outline-offset:5px;box-shadow:0 0 0 7px rgba(245,158,11,.14);}
