@@ -4094,3 +4094,177 @@ body.order-modal-open {
 @media(prefers-reduced-motion:reduce){
   .product-card,.product-image img,.product-card-actions button{transition:none!important}
 }
+
+
+/* ===== RS MART CATEGORY, SEARCH AND FOOTER RESPONSIVE REFINEMENT ===== */
+/* Category navigation: clear tap targets and smooth horizontal browsing. */
+.category-nav {
+  position: relative;
+  z-index: 20;
+}
+.category-nav-inner {
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 12px;
+}
+.category-nav-inner a {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  min-height: 34px;
+  padding-inline: 13px;
+  line-height: 1.25;
+  -webkit-tap-highlight-color: transparent;
+}
+.category-nav-inner a:focus-visible {
+  outline: 2px solid #ffd17a;
+  outline-offset: 2px;
+}
+.category-nav-inner a span:first-child {
+  flex: 0 0 auto;
+}
+
+/* Search: keep the input usable on narrow screens and the suggestion list above content. */
+.main-header .header-search {
+  min-width: 0;
+  isolation: isolate;
+}
+.main-header .header-search input {
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.main-header .header-search button {
+  flex: 0 0 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.main-header .header-search button:focus-visible {
+  outline: 2px solid #172b3c;
+  outline-offset: 2px;
+}
+.search-suggestions {
+  z-index: 1200;
+  overscroll-behavior: contain;
+}
+.search-suggestion-item {
+  min-width: 0;
+}
+.search-suggestion-item:active {
+  background: #fff4e8;
+}
+
+/* Footer: consistent columns, readable links and comfortable touch targets. */
+.site-footer {
+  overflow: clip;
+}
+.footer-main {
+  align-items: start;
+}
+.footer-links a,
+.footer-socials a,
+.footer-bottom a {
+  min-height: 30px;
+  align-items: center;
+}
+.footer-links a:focus-visible,
+.footer-socials a:focus-visible,
+.footer-whatsapp:focus-visible,
+.footer-bottom a:focus-visible {
+  outline: 2px solid #ffd17a;
+  outline-offset: 3px;
+}
+.footer-socials a {
+  min-height: 34px;
+}
+.footer-service p:last-child,
+.footer-links a:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 760px) {
+  .category-nav {
+    overflow: hidden;
+  }
+  .category-nav-inner {
+    width: 100%;
+    min-height: 44px;
+    padding: 5px 12px;
+    gap: 7px;
+    scroll-padding-inline: 12px;
+  }
+  .category-nav-inner a {
+    min-height: 32px;
+    height: 32px;
+    padding: 0 11px;
+    font-size: 11px;
+  }
+  .main-header .header-search {
+    width: 100%;
+    max-width: none;
+    height: 42px;
+  }
+  .main-header .header-search input {
+    font-size: 13px;
+    padding-inline: 12px;
+  }
+  .main-header .header-search button {
+    flex-basis: 36px;
+    width: 36px;
+    height: 34px;
+    margin-right: 4px;
+    font-size: 21px;
+  }
+  .footer-main {
+    width: 92%;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px 16px;
+  }
+  .footer-about {
+    grid-column: 1 / -1;
+  }
+  .footer-service {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 380px) {
+  .category-nav-inner {
+    gap: 5px;
+    padding-inline: 9px;
+  }
+  .category-nav-inner a {
+    padding-inline: 9px;
+    font-size: 10px;
+  }
+  .main-header .header-search {
+    height: 39px;
+  }
+  .main-header .header-search input {
+    font-size: 12px;
+    padding-inline: 9px;
+  }
+  .main-header .header-search button {
+    flex-basis: 32px;
+    width: 32px;
+    height: 31px;
+    font-size: 19px;
+  }
+  .footer-main {
+    gap: 20px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .category-nav-inner,
+  .category-nav-inner a,
+  .search-suggestion-item,
+  .footer-links a,
+  .footer-socials a {
+    scroll-behavior: auto;
+    transition-duration: 0.01ms !important;
+  }
+}
+/* ===== END RS MART RESPONSIVE REFINEMENT ===== */
