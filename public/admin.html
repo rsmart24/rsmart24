@@ -615,6 +615,7 @@ button.secondary{background:#e8f1eb;color:#24543a;border:1px solid #cfe1d3;box-s
               <label class="trending-product-check"><input type="checkbox" id="trending-${escapeHTML(p.id)}" ${p.isTrending ? "checked" : ""}> হোমপেজের Trending Products-এ দেখান</label>
             </div>
 <div class="product-action-row">
+<button type="button" data-share-product="${escapeHTML(p.id)}">পণ্যের শেয়ার লিংক কপি</button>
 <button type="button" data-save="${escapeHTML(p.id)}">পরিবর্তন সংরক্ষণ</button>
             </div>
           </div>
@@ -622,6 +623,18 @@ button.secondary{background:#e8f1eb;color:#24543a;border:1px solid #cfe1d3;box-s
       `).join("");
 
       applyProductFilters();
+      productsBox.querySelectorAll("[data-share-product]").forEach(button => {
+        button.addEventListener("click", async () => {
+          const shareUrl = new URL("/", window.location.origin);
+          shareUrl.searchParams.set("show-product", button.dataset.shareProduct);
+          try {
+            if (navigator.clipboard?.writeText) {
+              await navigator.clipboard.writeText(shareUrl.toString());
+              alert("পণ্যের শেয়ার লিংক কপি হয়েছে।");
+            } else window.prompt("পণ্যের শেয়ার লিংক কপি করুন:", shareUrl.toString());
+          } catch { window.prompt("পণ্যের শেয়ার লিংক কপি করুন:", shareUrl.toString()); }
+        });
+      });
       productsBox.querySelectorAll("[data-save]").forEach(button => {
         button.addEventListener("click", async () => {
           const id = button.dataset.save;
