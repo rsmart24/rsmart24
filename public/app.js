@@ -258,7 +258,7 @@ function renderProducts() {
     const outOfStock = isOutOfStock(p);
 
     return `
-      <article class="product-card ${outOfStock ? "is-out-of-stock" : ""}" data-product-card="${escapeHtml(p.id)}" tabindex="0" role="button" aria-label="${escapeHtml(p.name)} বিস্তারিত দেখুন">
+      <article class="product-card ${outOfStock ? "is-out-of-stock" : ""}" id="share-product-${escapeHtml(p.id)}" data-product-card="${escapeHtml(p.id)}" tabindex="0" role="button" aria-label="${escapeHtml(p.name)} বিস্তারিত দেখুন">
         <div class="product-image">${productImage(p)}${Number(p.discountPercent) > 0 ? `<span class="product-advance-discount-badge"><small>WINTER DHAMAKA</small><strong>${Number(p.discountPercent)}% ছাড়</strong></span>` : ""}${outOfStock ? '<span class="stock-out-overlay">স্টক আউট</span>' : ""}</div>
         <div class="product-info">
           <h3>${escapeHtml(p.name)}</h3>
@@ -1018,7 +1018,19 @@ async function loadProducts() {
     updateCartCount();
 
     const initialProductMatch = location.hash.match(/^#product-(.+)$/);
-    if (initialProductMatch) chooseProduct(decodeURIComponent(initialProductMatch[1]), false);
+    if (initialProductMatch) {
+      chooseProduct(decodeURIComponent(initialProductMatch[1]), false);
+    } else {
+      const sharedProductId = new URLSearchParams(location.search).get("show-product");
+      if (sharedProductId) {
+        const target = document.querySelector('[data-product-card="' + CSS.escape(sharedProductId) + '"]');
+        if (target) {
+          target.scrollIntoView({ behavior: "smooth", block: "center" });
+          target.classList.add("is-share-target");
+          window.setTimeout(() => target.classList.remove("is-share-target"), 4500);
+        } else showNotice("এই পণ্যটি বর্তমানে ওয়েবসাইটে পাওয়া যাচ্ছে না।");
+      }
+    }
 
   } catch (error) {
     count.textContent = "লোড করা যায়নি";
