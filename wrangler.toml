@@ -18,3 +18,6 @@ database_id = "71300069-bcda-434b-b5ec-6b07269da594"
 directory = "./public"
 binding = "ASSETS"
 run_worker_first = ["/api/*", "/product/*", "/sitemap.xml"]
+
+[triggers]
+crons = ["*/5 * * * *"]

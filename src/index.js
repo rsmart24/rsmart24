@@ -245,6 +245,8 @@ async function enforcePhoneOrderRateLimit(phone, env) {
 
 async function ensureOrderSchemaUncached(env) {
   requireDB(env);
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS product_monitor_state (id INTEGER PRIMARY KEY CHECK (id = 1), initialized INTEGER NOT NULL DEFAULT 0)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS product_monitor_seen (product_id TEXT PRIMARY KEY, first_seen_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, alert_sent INTEGER NOT NULL DEFAULT 0)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_login_attempts (ip_hash TEXT PRIMARY KEY, attempts INTEGER NOT NULL DEFAULT 0, window_started_at INTEGER NOT NULL, blocked_until INTEGER NOT NULL DEFAULT 0)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS public_order_rate_limits (ip_hash TEXT PRIMARY KEY, request_count INTEGER NOT NULL DEFAULT 0, window_started_at INTEGER NOT NULL, blocked_until INTEGER NOT NULL DEFAULT 0)").run();
   const productColumns = await env.DB.prepare("PRAGMA table_info(product_settings)").all();
@@ -723,6 +725,68 @@ async function sendTelegramOrderAlert(env, order) {
   }
 }
 
+
+async function sendTelegramNewProductAlert(env, product, setting) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_GROUP_ID) return false;
+  const missingPrice = !setting || setting.selling_price == null || Number(setting.selling_price) <= 0;
+  const missingMedia = !String(setting?.media_url || "").trim();
+  const message = [
+    "🆕 RS MART | নতুন পণ্য এসেছে",
+    "━━━━━━━━━━━━━━━━━━",
+    "পণ্যের নাম: <b>" + escapeTelegramHtml(product.name || "নাম নেই") + "</b>",
+    "পণ্যের ID: <code>" + escapeTelegramHtml(product.id) + "</code>",
+    "",
+    "<b>তথ্যের অবস্থা</b>",
+    (missingPrice ? "❌ দাম দেওয়া নেই" : "✅ দাম দেওয়া আছে"),
+    (missingMedia ? "❌ ছবি ও ভিডিও দেখুন বাটনের লিংক নেই" : "✅ ছবি ও ভিডিওর লিংক দেওয়া আছে"),
+    "",
+    "Admin Panel থেকে প্রয়োজনীয় তথ্য পূরণ করুন।"
+  ].join("\n");
+  try {
+    const response = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ chat_id: env.TELEGRAM_GROUP_ID, text: message.slice(0, 4000), parse_mode: "HTML", disable_web_page_preview: true })
+    });
+    const result = await response.json().catch(() => ({}));
+    return Boolean(response.ok && result.ok);
+  } catch (error) {
+    console.error("Telegram new-product alert failed:", error?.message || "Unknown error");
+    return false;
+  }
+}
+
+async function monitorBusinessKoroProducts(env) {
+  requireDB(env);
+  await ensureOrderSchema(env);
+  const catalog = await fetchCatalogFromBusinessKoro(env);
+  const state = await env.DB.prepare("SELECT initialized FROM product_monitor_state WHERE id = 1").first();
+  if (!state || Number(state.initialized) !== 1) {
+    for (const product of catalog.products) {
+      await env.DB.prepare("INSERT OR IGNORE INTO product_monitor_seen (product_id, alert_sent) VALUES (?, 1)").bind(String(product.id)).run();
+    }
+    await env.DB.prepare("INSERT INTO product_monitor_state (id, initialized) VALUES (1, 1) ON CONFLICT(id) DO UPDATE SET initialized = 1").run();
+    return;
+  }
+
+  for (const product of catalog.products) {
+    const productId = String(product.id);
+    await env.DB.prepare("INSERT OR IGNORE INTO product_monitor_seen (product_id, alert_sent) VALUES (?, 0)").bind(productId).run();
+  }
+
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_GROUP_ID) return;
+  const pending = await env.DB.prepare("SELECT product_id FROM product_monitor_seen WHERE alert_sent = 0 ORDER BY first_seen_at ASC LIMIT 50").all();
+  const settings = await getSettings(env);
+  for (const row of pending.results || []) {
+    const product = catalog.products.find(item => String(item.id) === String(row.product_id));
+    if (!product) continue;
+    const sent = await sendTelegramNewProductAlert(env, product, settings.get(String(product.id)));
+    if (sent) {
+      await env.DB.prepare("UPDATE product_monitor_seen SET alert_sent = 1 WHERE product_id = ?").bind(String(product.id)).run();
+    }
+  }
+}
+
 async function createOrder(request, env) {
   await ensureOrderSchema(env);
   const rateLimitResponse = await enforcePublicOrderRateLimit(request, env);
@@ -1014,6 +1078,9 @@ async function exportOrdersCSV(env, url) {
 async function updateOrderStatus(request,env,orderId){await ensureOrderSchema(env);let b;try{b=await request.json()}catch{return json({error:"সঠিক তথ্য পাঠান।"},400)}const allowed=["new","confirmed","shipped","delivered","cancelled"],pay=["pending_manual","verified","rejected"],sets=[],vals=[];if(b.status!==undefined){if(!allowed.includes(b.status))return json({error:"অর্ডারের অবস্থা সঠিক নয়।"},400);sets.push("status=?");vals.push(b.status)}if(b.paymentVerificationStatus!==undefined){if(!pay.includes(b.paymentVerificationStatus))return json({error:"পেমেন্ট যাচাইয়ের অবস্থা সঠিক নয়।"},400);sets.push("payment_verification_status=?");vals.push(b.paymentVerificationStatus)}if(!sets.length)return json({error:"কোনো পরিবর্তন পাওয়া যায়নি।"},400);vals.push(orderId);const r=await env.DB.prepare("UPDATE orders SET "+sets.join(", ")+" WHERE id=?").bind(...vals).run();if(!r.meta?.changes)return json({error:"অর্ডার পাওয়া যায়নি।"},404);return json({success:true})}
 
 export default {
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(monitorBusinessKoroProducts(env));
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
