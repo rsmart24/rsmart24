@@ -111,10 +111,12 @@ async function getCatalog(env) {
   }
 
   const archived = await env.DB.prepare("SELECT product_id, product_json FROM product_catalog_archive").all();
+  const aliases = await env.DB.prepare("SELECT old_product_id FROM product_id_aliases").all();
+  const aliasedOldIds = new Set((aliases.results || []).map(row => String(row.old_product_id)));
   const liveIds = new Set(liveCatalog.products.map(product => String(product.id)));
   const restored = [];
   for (const row of archived.results || []) {
-    if (liveIds.has(String(row.product_id))) continue;
+    if (liveIds.has(String(row.product_id)) || aliasedOldIds.has(String(row.product_id))) continue;
     try {
       const product = JSON.parse(row.product_json);
       // If Business Koro no longer lists a previously known product, retain it
@@ -291,6 +293,7 @@ async function ensureOrderSchemaUncached(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS product_monitor_state (id INTEGER PRIMARY KEY CHECK (id = 1), initialized INTEGER NOT NULL DEFAULT 0)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS product_monitor_seen (product_id TEXT PRIMARY KEY, first_seen_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, alert_sent INTEGER NOT NULL DEFAULT 0)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS product_catalog_archive (product_id TEXT PRIMARY KEY, product_json TEXT NOT NULL, last_seen_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS product_id_aliases (old_product_id TEXT PRIMARY KEY, new_product_id TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_login_attempts (ip_hash TEXT PRIMARY KEY, attempts INTEGER NOT NULL DEFAULT 0, window_started_at INTEGER NOT NULL, blocked_until INTEGER NOT NULL DEFAULT 0)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS public_order_rate_limits (ip_hash TEXT PRIMARY KEY, request_count INTEGER NOT NULL DEFAULT 0, window_started_at INTEGER NOT NULL, blocked_until INTEGER NOT NULL DEFAULT 0)").run();
   const productColumns = await env.DB.prepare("PRAGMA table_info(product_settings)").all();
@@ -1205,6 +1208,32 @@ export default {
 
         if (path === "/api/admin/products" && method === "GET") {
           return await adminProducts(env);
+        }
+
+        if (path === "/api/admin/products/relink" && method === "POST") {
+          let body;
+          try { body = await request.json(); } catch { return json({ error: "সঠিক তথ্য দিন।" }, 400); }
+          const oldId = String(body?.oldProductId || "").trim().slice(0, 100);
+          const newId = String(body?.newProductId || "").trim().slice(0, 100);
+          if (!oldId || !newId || oldId === newId) return json({ error: "পুরোনো ও নতুন দুইটি আলাদা Product ID দিন।" }, 400);
+          await ensureOrderSchema(env);
+          const live = await fetchCatalogFromBusinessKoro(env);
+          const oldIsLive = live.products.some(product => String(product.id) === oldId);
+          const newIsLive = live.products.some(product => String(product.id) === newId);
+          if (oldIsLive) return json({ error: "পুরোনো Product ID এখনো Business Koro-তে সক্রিয় আছে।" }, 409);
+          if (!newIsLive) return json({ error: "নতুন Product ID Business Koro-এর বর্তমান পণ্যের তালিকায় পাওয়া যায়নি।" }, 404);
+          const oldArchive = await env.DB.prepare("SELECT product_json FROM product_catalog_archive WHERE product_id = ?").bind(oldId).first();
+          if (!oldArchive) return json({ error: "পুরোনো পণ্যের সংরক্ষিত তথ্য পাওয়া যায়নি।" }, 404);
+          const existingAlias = await env.DB.prepare("SELECT new_product_id FROM product_id_aliases WHERE old_product_id = ?").bind(oldId).first();
+          if (existingAlias && String(existingAlias.new_product_id) !== newId) return json({ error: "এই পুরোনো Product ID আগে অন্য পণ্যের সঙ্গে যুক্ত করা হয়েছে।" }, 409);
+          await env.DB.batch([
+            env.DB.prepare("INSERT INTO product_id_aliases (old_product_id, new_product_id) VALUES (?, ?) ON CONFLICT(old_product_id) DO UPDATE SET new_product_id = excluded.new_product_id").bind(oldId, newId),
+            env.DB.prepare("INSERT INTO product_settings (product_id, selling_price, original_price, category, is_visible, discount_percent, media_url, media_enabled, is_trending, updated_at) SELECT ?, selling_price, original_price, category, is_visible, discount_percent, media_url, media_enabled, is_trending, CURRENT_TIMESTAMP FROM product_settings WHERE product_id = ? ON CONFLICT(product_id) DO NOTHING").bind(newId, oldId),
+            env.DB.prepare("UPDATE dhamaaka_offer_settings SET product_id = ?, updated_at = CURRENT_TIMESTAMP WHERE product_id = ?").bind(newId, oldId)
+          ]);
+          catalogCacheValue = null;
+          catalogCacheExpiresAt = 0;
+          return json({ success: true, message: "পুরোনো পণ্যের সেটিংস নতুন Product ID-তে যুক্ত হয়েছে।" });
         }
 
         if (path === "/api/admin/orders/export" && method === "GET") return await exportOrdersCSV(env, url);
