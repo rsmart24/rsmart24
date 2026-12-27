@@ -20,6 +20,9 @@ let orderOriginView = "products";
 
 document.querySelector("#year").textContent = new Date().getFullYear();
 
+const storeBaseTitle = document.title;
+const storeBaseDescription = document.querySelector('meta[name="description"]')?.content || "";
+
 function isOutOfStock(item) {
   if (!item || typeof item !== "object") return false;
   const normalize = value => String(value ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_");
@@ -91,6 +94,103 @@ function productImage(product) {
   return src
     ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(product.name)}" loading="lazy" onerror="this.onerror=null;this.replaceWith(Object.assign(document.createElement('span'),{className:'image-placeholder',textContent:'ছবি পাওয়া যায়নি'}))">`
     : `<span class="image-placeholder">ছবি পাওয়া যায়নি</span>`;
+}
+
+function productImageUrl(product) {
+  const candidates = [product?.images, product?.imageUrls, product?.image, product?.imageUrl, product?.image_url, product?.thumbnailUrl, product?.thumbnail_url, product?.media];
+  let src = "";
+  for (const candidate of candidates) { src = extractImageUrl(candidate); if (src) break; }
+  if (!src) return "";
+  if (src.startsWith("//")) src = "https:" + src;
+  try {
+    const url = new URL(src, location.origin);
+    return ["http:", "https:"].includes(url.protocol) ? url.href : "";
+  } catch (_) { return ""; }
+}
+
+function updateProductStructuredData() {
+  const target = document.querySelector("#product-list-structured-data");
+  if (!target) return;
+  const visible = products.filter(product => product.isVisible !== false && product.sellingPrice !== null && product.sellingPrice !== undefined).slice(0, 100);
+  const itemListElement = visible.map((product, index) => {
+    const image = productImageUrl(product);
+    const item = {
+      "@type": "Product",
+      "name": String(product.name || "RS Mart পণ্য"),
+      "description": String(product.description || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 500)
+    };
+    if (image) item.image = image;
+    item.offers = {
+      "@type": "Offer",
+      "priceCurrency": "BDT",
+      "price": Number(product.sellingPrice),
+      "availability": isOutOfStock(product) ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
+      "url": location.origin + "/#product-" + encodeURIComponent(product.id)
+    };
+    return { "@type": "ListItem", "position": index + 1, "item": item };
+  });
+  target.textContent = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    "name": "RS Mart পণ্যসমূহ",
+    "itemListElement": itemListElement
+  });
+}
+
+function updateSelectedProductSEO(product) {
+  if (!product) return;
+  const name = String(product.name || "পণ্য");
+  const description = String(product.description || "RS Mart-এ পণ্যের দাম, বিবরণ ও অর্ডারের তথ্য দেখুন।").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 155);
+  document.title = name + " | RS Mart বাংলাদেশ";
+  const metaValues = [
+    ['meta[name="description"]', description],
+    ['meta[property="og:title"]', document.title],
+    ['meta[property="og:description"]', description],
+    ['meta[name="twitter:title"]', document.title],
+    ['meta[name="twitter:description"]', description]
+  ];
+  metaValues.forEach(([selector, value]) => {
+    const element = document.querySelector(selector);
+    if (element) element.setAttribute("content", value);
+  });
+  let schema = document.querySelector("#selected-product-structured-data");
+  if (!schema) {
+    schema = document.createElement("script");
+    schema.type = "application/ld+json";
+    schema.id = "selected-product-structured-data";
+    document.head.appendChild(schema);
+  }
+  const image = productImageUrl(product);
+  const productSchema = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    "name": name,
+    "description": description,
+    "offers": {
+      "@type": "Offer",
+      "priceCurrency": "BDT",
+      "price": Number(product.sellingPrice),
+      "availability": isOutOfStock(product) ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
+      "url": location.origin + "/#product-" + encodeURIComponent(product.id)
+    }
+  };
+  if (image) productSchema.image = image;
+  schema.textContent = JSON.stringify(productSchema);
+}
+
+function restoreStoreSEO() {
+  document.title = storeBaseTitle;
+  [
+    ['meta[name="description"]', storeBaseDescription],
+    ['meta[property="og:title"]', "RS Mart বাংলাদেশ | স্মার্ট গ্যাজেট, ফ্যাশন ও অনলাইন শপিং"],
+    ['meta[property="og:description"]', storeBaseDescription],
+    ['meta[name="twitter:title"]', "RS Mart বাংলাদেশ | অনলাইন শপিং"],
+    ['meta[name="twitter:description"]', "স্মার্ট গ্যাজেট, ফ্যাশন ও দৈনন্দিন পণ্য কিনুন সহজে। সারা বাংলাদেশে ডেলিভারি।"]
+  ].forEach(([selector, value]) => {
+    const element = document.querySelector(selector);
+    if (element) element.setAttribute("content", value);
+  });
+  document.querySelector("#selected-product-structured-data")?.remove();
 }
 
 function renderFeaturedSections() {
@@ -214,6 +314,7 @@ function renderProducts() {
 function closeOrderModal(syncHistory = false) {
   if (syncHistory && /^#product-/.test(location.hash)) history.back();
   orderSection.hidden = true;
+  restoreStoreSEO();
   document.body.classList.remove("order-modal-open");
   document.querySelector(".floating-shop")?.classList.remove("is-hidden");
   if (lastOrderTrigger?.isConnected) lastOrderTrigger.focus();
@@ -222,11 +323,40 @@ function closeOrderModal(syncHistory = false) {
 
 document.querySelector("#close-order")?.addEventListener("click", () => closeOrderModal(true));
 
+const productImageLightbox = document.querySelector("#product-image-lightbox");
+const productImageLightboxImg = document.querySelector("#product-image-lightbox-img");
+const productImageLightboxCaption = document.querySelector("#product-image-lightbox-caption");
+function closeProductImageLightbox() {
+  if (!productImageLightbox) return;
+  productImageLightbox.hidden = true;
+  document.body.classList.remove("image-lightbox-open");
+  document.querySelector(".detail-image-zoom")?.focus();
+}
+function openProductImageLightbox() {
+  const image = document.querySelector("#detail-image img");
+  if (!image || !productImageLightbox || !productImageLightboxImg) return;
+  productImageLightboxImg.src = image.currentSrc || image.src;
+  productImageLightboxImg.alt = image.alt || String(chosenProduct?.name || "পণ্যের ছবি");
+  if (productImageLightboxCaption) productImageLightboxCaption.textContent = String(chosenProduct?.name || "পণ্যের ছবি");
+  productImageLightbox.hidden = false;
+  document.body.classList.add("image-lightbox-open");
+  document.querySelector("#product-image-lightbox-close")?.focus();
+}
+document.querySelector("#product-image-lightbox-close")?.addEventListener("click", closeProductImageLightbox);
+productImageLightbox?.addEventListener("click", event => {
+  if (event.target === productImageLightbox) closeProductImageLightbox();
+});
 orderSection.addEventListener("click", event => {
+  if (event.target.closest(".detail-image-zoom")) openProductImageLightbox();
   if (event.target === orderSection) closeOrderModal(true);
 });
 
 document.addEventListener("keydown", event => {
+  if (!productImageLightbox?.hidden && event.key === "Escape") {
+    event.preventDefault();
+    closeProductImageLightbox();
+    return;
+  }
   if (orderSection.hidden) return;
 
   if (event.key === "Escape") {
@@ -766,6 +896,12 @@ function chooseProduct(id, pushHistory = true) {
   document.querySelector("#productId").value = chosenProduct.id;
   const detailImage = document.querySelector("#detail-image");
   detailImage.innerHTML = productImage(chosenProduct);
+  const zoomButton = document.createElement("button");
+  zoomButton.type = "button";
+  zoomButton.className = "detail-image-zoom";
+  zoomButton.textContent = "ছবি বড় করে দেখুন ⤢";
+  zoomButton.setAttribute("aria-label", "পণ্যের ছবি বড় করে দেখুন");
+  detailImage.appendChild(zoomButton);
   const detailImg = detailImage.querySelector("img");
   const cardImg = document.querySelector('[data-product-card="' + CSS.escape(String(chosenProduct.id)) + '"] .product-image img');
   if (detailImg && cardImg) {
@@ -775,6 +911,7 @@ function chooseProduct(id, pushHistory = true) {
     }, { once: true });
   }
   document.querySelector("#selected-product").textContent = chosenProduct.name || "পণ্যের নাম";
+  updateSelectedProductSEO(chosenProduct);
   const advancePercent = Number(chosenProduct.discountPercent || 0);
   const hasAdvanceDiscount = advancePercent > 0;
   document.querySelector("#item-price").textContent = money(advanceDiscountPrice(chosenProduct));
@@ -870,6 +1007,7 @@ async function loadProducts() {
 
     products = data.data || [];
     deliveryCharges = data.deliveryCharges || {};
+    updateProductStructuredData();
     renderProducts();
     renderCartPage();
     updateCartCount();
