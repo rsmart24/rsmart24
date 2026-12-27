@@ -4413,3 +4413,65 @@ body.image-lightbox-open { overflow: hidden; }
 .order-success-help-links a:hover { text-decoration:underline; }
 .order-success-help-links a:focus-visible { outline:2px solid #c90018; outline-offset:3px; border-radius:3px; }
 @media(max-width:480px) { .order-success-card { padding:24px 17px; } .order-success-card h2 { font-size:20px; } .order-success-help-links { gap:7px 11px; } }
+
+
+/* ===== RS MART COLORFUL FOOTER REFRESH ===== */
+.site-footer {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-top: 34px;
+  border-top: 4px solid transparent;
+  border-image: linear-gradient(90deg,#ff7a18 0%,#ffd166 28%,#25d366 58%,#4f8cff 78%,#b36bff 100%) 1;
+  background: radial-gradient(ellipse at 8% 0%,rgba(255,122,24,.19),transparent 34%),radial-gradient(ellipse at 92% 8%,rgba(89,110,255,.2),transparent 35%),linear-gradient(135deg,#071827 0%,#10243b 52%,#171b3c 100%);
+  color:#edf4ff;
+}
+.site-footer:before,.site-footer:after { content:"";position:absolute;z-index:-1;width:230px;height:230px;border-radius:50%;filter:blur(2px);pointer-events:none; }
+.site-footer:before { right:-110px;top:80px;border:1px solid rgba(120,153,255,.15);box-shadow:0 0 0 22px rgba(120,153,255,.025),0 0 0 48px rgba(120,153,255,.02); }
+.site-footer:after { left:-150px;bottom:30px;border:1px solid rgba(255,177,91,.13);box-shadow:0 0 0 25px rgba(255,177,91,.025); }
+.footer-main { position:relative;z-index:1;padding-top:43px;padding-bottom:37px;gap:24px; }
+.footer-about,.footer-links,.footer-service { min-width:0; }
+.footer-logo { border:2px solid rgba(255,255,255,.8);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.22); }
+.footer-about > p { color:#c0ccdc; }
+.footer-whatsapp { border:1px solid rgba(37,211,102,.55);background:linear-gradient(115deg,rgba(37,211,102,.17),rgba(17,138,126,.13));box-shadow:0 8px 22px rgba(0,0,0,.15); }
+.footer-whatsapp:hover { box-shadow:0 10px 28px rgba(37,211,102,.18); }
+.footer-whatsapp small { color:#c5d5d1; }
+.footer-links,.footer-service { padding:15px 15px 12px;border:1px solid rgba(255,255,255,.09);border-radius:15px;background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025));box-shadow:0 10px 28px rgba(0,0,0,.1); }
+.footer-links h3,.footer-service h3 { position:relative;margin-bottom:19px;padding-bottom:11px;color:#fff;font-size:16px; }
+.footer-links h3:after,.footer-service h3:after { content:"";position:absolute;left:0;bottom:0;width:43px;height:3px;border-radius:5px;background:linear-gradient(90deg,#ff8a24,#ffd166); }
+.footer-policies h3:after { background:linear-gradient(90deg,#31d58a,#54b8ff); }
+.footer-service h3:after { background:linear-gradient(90deg,#a78bfa,#60a5fa); }
+.footer-links a { position:relative;margin:0 0 10px;padding:5px 7px 5px 18px;border-radius:7px;color:#c4d0df;line-height:1.6;transition:background .2s,color .2s,transform .2s; }
+.footer-links a:before { content:"›";position:absolute;left:6px;top:50%;transform:translateY(-50%);color:#ffad54;font:700 17px Inter,sans-serif; }
+.footer-links a:hover { color:#fff;background:rgba(255,255,255,.08);transform:translateX(2px); }
+.footer-policies a:before { color:#54d6ad; }
+.footer-service p { margin:0 0 10px;padding:7px 8px;border-radius:8px;background:rgba(255,255,255,.045);color:#cbd6e4;line-height:1.65; }
+.footer-service p span { width:21px;height:21px;flex:0 0 21px;display:grid;place-items:center;border-radius:50%;background:rgba(42,211,139,.15);color:#58e0a3;font-size:12px; }
+.footer-socials { gap:8px;margin-top:15px; }
+.footer-socials a { min-height:35px;padding:7px 11px;border-color:rgba(255,255,255,.15);background:rgba(255,255,255,.07);color:#e3ebf5; }
+.footer-socials a:hover { border-color:rgba(255,255,255,.38);background:rgba(255,255,255,.14);color:#fff;transform:translateY(-1px); }
+.footer-bottom { position:relative;z-index:1;width:100%;min-height:64px;padding:15px max(5%,calc((100% - 1216px)/2));border-top:1px solid rgba(255,255,255,.12);background:rgba(2,9,22,.3); }
+.footer-bottom p,.footer-bottom span { color:#aab9cb; }
+.footer-bottom a { color:#67e5aa;font-weight:700; }
+.footer-bottom a:hover { color:#b5ffd8; }
+@media(max-width:760px) {
+  .site-footer { margin-top:24px; }
+  .footer-main { padding-top:28px;padding-bottom:24px;gap:15px 12px; }
+  .footer-about { padding:0 2px 8px; }
+  .footer-links,.footer-service { padding:13px 11px 9px;border-radius:12px; }
+  .footer-links h3,.footer-service h3 { margin-bottom:13px;padding-bottom:9px;font-size:14px; }
+  .footer-links a { padding:5px 4px 5px 16px; }
+  .footer-service p { align-items:flex-start;padding:6px;font-size:11px; }
+  .footer-bottom { width:100%;padding:14px 4%;gap:8px 13px; }
+}
+@media(max-width:380px) {
+  .footer-main { width:94%;gap:13px 9px; }
+  .footer-links,.footer-service { padding:11px 9px 8px; }
+  .footer-links h3,.footer-service h3 { font-size:13px; }
+  .footer-links a,.footer-service p { font-size:10px; }
+  .footer-socials a { padding:6px 8px;font-size:10px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .footer-links a,.footer-socials a,.footer-whatsapp { transition:none!important; }
+}
+/* ===== END RS MART COLORFUL FOOTER REFRESH ===== */
