@@ -94,7 +94,53 @@ async function fetchCatalogFromBusinessKoro(env) {
 async function getCatalog(env) {
   const now = Date.now();
   if (catalogCacheValue && now < catalogCacheExpiresAt) return catalogCacheValue;
-  const catalog = await fetchCatalogFromBusinessKoro(env);
+
+  const liveCatalog = await fetchCatalogFromBusinessKoro(env);
+  await ensureOrderSchema(env);
+
+  // Save the latest Business Koro product payload before it can disappear from
+  // the upstream active catalog. Product-specific RS Mart settings remain in
+  // product_settings and are deliberately not overwritten here.
+  if (liveCatalog.products.length) {
+    const statements = liveCatalog.products.map(product => env.DB.prepare(
+      "INSERT INTO product_catalog_archive (product_id, product_json, last_seen_at) VALUES (?, ?, CURRENT_TIMESTAMP) ON CONFLICT(product_id) DO UPDATE SET product_json = excluded.product_json, last_seen_at = CURRENT_TIMESTAMP"
+    ).bind(String(product.id), JSON.stringify(product)));
+    for (let i = 0; i < statements.length; i += 100) {
+      await env.DB.batch(statements.slice(i, i + 100));
+    }
+  }
+
+  const archived = await env.DB.prepare("SELECT product_id, product_json FROM product_catalog_archive").all();
+  const liveIds = new Set(liveCatalog.products.map(product => String(product.id)));
+  const restored = [];
+  for (const row of archived.results || []) {
+    if (liveIds.has(String(row.product_id))) continue;
+    try {
+      const product = JSON.parse(row.product_json);
+      // If Business Koro no longer lists a previously known product, retain it
+      // in its former position as unavailable. It becomes live automatically
+      // when the same product ID reappears in the upstream catalog.
+      restored.push({
+        ...product,
+        inStock: false,
+        in_stock: false,
+        available: false,
+        stockStatus: "out_of_stock",
+        stock_status: "out_of_stock",
+        availability: "out_of_stock",
+        variants: Array.isArray(product.variants)
+          ? product.variants.map(variant => ({ ...variant, inStock: false, in_stock: false, available: false, stockStatus: "out_of_stock" }))
+          : product.variants
+      });
+    } catch (error) {
+      console.error("Could not restore archived product:", row.product_id);
+    }
+  }
+
+  const catalog = {
+    ...liveCatalog,
+    products: [...liveCatalog.products, ...restored]
+  };
   catalogCacheValue = catalog;
   catalogCacheExpiresAt = Date.now() + 15000;
   return catalog;
@@ -244,6 +290,7 @@ async function ensureOrderSchemaUncached(env) {
   requireDB(env);
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS product_monitor_state (id INTEGER PRIMARY KEY CHECK (id = 1), initialized INTEGER NOT NULL DEFAULT 0)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS product_monitor_seen (product_id TEXT PRIMARY KEY, first_seen_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, alert_sent INTEGER NOT NULL DEFAULT 0)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS product_catalog_archive (product_id TEXT PRIMARY KEY, product_json TEXT NOT NULL, last_seen_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_login_attempts (ip_hash TEXT PRIMARY KEY, attempts INTEGER NOT NULL DEFAULT 0, window_started_at INTEGER NOT NULL, blocked_until INTEGER NOT NULL DEFAULT 0)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS public_order_rate_limits (ip_hash TEXT PRIMARY KEY, request_count INTEGER NOT NULL DEFAULT 0, window_started_at INTEGER NOT NULL, blocked_until INTEGER NOT NULL DEFAULT 0)").run();
   const productColumns = await env.DB.prepare("PRAGMA table_info(product_settings)").all();
