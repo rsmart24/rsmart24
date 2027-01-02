@@ -552,7 +552,7 @@ function updateOrderSummary() {
   if(!chosenProduct)return;
   const quantity=Math.max(1,Math.min(20,Number(document.querySelector("#order-quantity")?.value||1)));
   const district=document.querySelector("#customerDistrict")?.value||"";
-  const method=document.querySelector('input[name="paymentMethod"]:checked')?.value||"advance";
+  const method=document.querySelector('input[name="paymentMethod"]:checked')?.value||"cod";
   const normalizedDistrict=district.trim().toLowerCase().replace(/[\s-]+/g,"");
   const isDhakaDistrict=["ঢাকা","dhaka","ঢাকাজেলা","dhakadistrict"].includes(normalizedDistrict);
   const delivery=district?(isDhakaDistrict?70:130):null;
@@ -969,7 +969,7 @@ function chooseProduct(id, pushHistory = true) {
     "ঢাকা জেলা ৳৭০ / অন্যান্য জেলা ৳১৩০";
 
   document.querySelector("#order-form")?.reset();
-  document.querySelector("#payment-advance").checked = true;
+  document.querySelector("#payment-cod").checked = true;
   document.querySelector("#order-quantity").value = "1";
   if (cartCheckoutMode) { document.querySelector("#order-quantity").closest("label").hidden=true; document.querySelector("#selected-product").textContent="একাধিক পণ্যের অর্ডার"; }
   document.querySelector("#bkash-payment-box").hidden = true;
