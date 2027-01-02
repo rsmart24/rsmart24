@@ -581,15 +581,16 @@ button.secondary{background:#e8f1eb;color:#24543a;border:1px solid #cfe1d3;box-s
             <p class="muted">বিক্রয়মূল্য: ৳${escapeHTML(p.sellingPrice ?? "—")} · প্রস্তাবিত: ৳${escapeHTML(p.suggestedPrice ?? "—")}</p>
             <details><summary>পণ্যের সম্পূর্ণ তথ্য দেখুন</summary><div class="product-info"><b>বিবরণ:</b> ${escapeHTML(p.description || "বিবরণ নেই")}<br><b>স্টক:</b> ${p.inStock === false ? "স্টক নেই" : "স্টকে আছে"}<br><b>পুরোনো দাম:</b> ৳${escapeHTML(p.originalPrice ?? "—")}<br><b>ভ্যারিয়েন্ট:</b> ${escapeHTML((p.variants || []).map(v => [v.color, v.size, v.inStock === false ? "স্টক নেই" : "স্টকে আছে"].filter(Boolean).join(" / ")).join(", ") || "নেই")}<br><b>ছবি:</b> ${escapeHTML((p.images || []).length)}টি</div>${(p.images || []).map(src => `<img src="${escapeHTML(src)}" alt="" loading="lazy" style="width:54px;height:54px;margin:3px;object-fit:cover">`).join("")}</details>
             <div class="fields">
-            <label>Price (ওয়েবসাইটে বড় করে দেখাবে — ৳)
-  <input type="number" min="1" step="1"
-    id="price-${escapeHTML(p.id)}"
-    value="${p.sellingPrice != null ? Math.round(Number(p.sellingPrice) * (100 - (Number(p.discountPercent) >= 10 && Number(p.discountPercent) <= 20 ? Number(p.discountPercent) : 10)) / 100) : ""}" placeholder="ডিসকাউন্টের পরের দাম" required>
-</label>
-              <label>Discount (%)
-                <input type="number" min="10" max="20" step="1"
+            <label>বিক্রয়মূল্য (৳)
+                <input type="number" min="1" step="1"
+                  id="price-${escapeHTML(p.id)}"
+                  value="${p.sellingPrice != null ? Math.round(Number(p.sellingPrice)) : ""}" placeholder="যে দামে বিক্রি করবেন" required>
+              </label>
+              <label>কাটা দামের জন্য ছাড় (%)
+                <input type="number" min="0" max="90" step="1"
                   id="discount-${escapeHTML(p.id)}"
-                  value="${Number(p.discountPercent) >= 10 && Number(p.discountPercent) <= 20 ? p.discountPercent : 10}" placeholder="১০ থেকে ২০">
+                  value="${Number(p.discountPercent || 0)}" placeholder="যেমন ১০">
+                <small class="muted">শুধু কাটা দাম ও ছাড়ের ব্যাজ দেখাবে। বিক্রয়মূল্য বদলাবে না।</small>
               </label>
               <label>ক্যাটাগরি
                 <select id="category-${escapeHTML(p.id)}">
@@ -645,29 +646,24 @@ button.secondary{background:#e8f1eb;color:#24543a;border:1px solid #cfe1d3;box-s
           const mediaUrl = document.querySelector(`#media-url-${CSS.escape(id)}`).value.trim();
           const mediaEnabled = document.querySelector(`#media-enabled-${CSS.escape(id)}`).value;
           const isTrending = document.querySelector(`#trending-${CSS.escape(id)}`).checked;
-          if (discountPercent.trim() === "" || !Number.isInteger(Number(discountPercent)) || Number(discountPercent) < 10 || Number(discountPercent) > 20) {
-            alert("Discount ১০ থেকে ২০ শতাংশের মধ্যে দিন।");
+          if (discountPercent.trim() === "" || !Number.isInteger(Number(discountPercent)) || Number(discountPercent) < 0 || Number(discountPercent) > 90) {
+            alert("ছাড় ০ থেকে ৯০ শতাংশের মধ্যে দিন।");
             return;
           }
           if (price.trim() === "" || !Number.isSafeInteger(Number(price)) || Number(price) <= 0) {
             alert("সঠিক Price লিখুন।");
             return;
           }
-          const discountedPrice = Number(price);
+          const sellingPrice = Number(price);
           const percent = Number(discountPercent);
-          const codPrice = Math.round(discountedPrice * 100 / (100 - percent));
-          if (!Number.isSafeInteger(codPrice) || codPrice <= discountedPrice) {
-            alert("এই Price ও Discount দিয়ে সঠিক Cash on Delivery দাম তৈরি করা যাচ্ছে না।");
-            return;
-          }
 
           button.disabled = true;
           try {
             await api(`/api/admin/products/${encodeURIComponent(id)}`, {
               method: "PUT",
               body: JSON.stringify({
-  sellingPrice: codPrice,
-  originalPrice: codPrice,
+  sellingPrice,
+  originalPrice: null,
   discountPercent: percent,
   category,
   isVisible: visible === "yes",
