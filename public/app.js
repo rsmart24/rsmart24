@@ -581,10 +581,6 @@ function updateOrderSummary() {
 document.querySelector("#detail-order-now")?.addEventListener("click", openDetailOrderForm);
 document.querySelector("#order-form")?.addEventListener("input", updateOrderSummary);
 document.querySelector("#order-form")?.addEventListener("change", updateOrderSummary);
-document.querySelector("#copy-bkash-number")?.addEventListener("click", async () => {
-  try { await navigator.clipboard.writeText("01716862470"); showNotice("বিকাশ নম্বর কপি হয়েছে।"); }
-  catch (_) { showNotice("বিকাশ নম্বর: 01716862470"); }
-});
 const customerPhoneInput = document.querySelector("#customer-phone");
 customerPhoneInput?.addEventListener("input", event => {
   const input = event.target;
