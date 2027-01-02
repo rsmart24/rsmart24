@@ -199,7 +199,7 @@ function renderFeaturedSections() {
   const strip = document.querySelector("#trending-products");
   if (!section || !strip) return;
   section.hidden = !trending.length;
-  strip.innerHTML = trending.map(p => `<article class="featured-product-card" data-featured-product="${escapeHtml(p.id)}" tabindex="0" role="button" aria-label="${escapeHtml(p.name)} বিস্তারিত দেখুন"><div class="featured-product-image">${productImage(p)}<span class="featured-trending-badge">TRENDING</span></div><div class="featured-product-info"><h3>${escapeHtml(p.name || "পণ্য")}</h3><div class="featured-product-price"><strong>${money(advanceDiscountPrice(p))}</strong></div></div></article>`).join("");
+  strip.innerHTML = trending.map(p => `<article class="featured-product-card" data-featured-product="${escapeHtml(p.id)}" tabindex="0" role="button" aria-label="${escapeHtml(p.name)} বিস্তারিত দেখুন"><div class="featured-product-image">${productImage(p)}<span class="featured-trending-badge">TRENDING</span></div><div class="featured-product-info"><h3>${escapeHtml(p.name || "পণ্য")}</h3><div class="featured-product-price"><strong>COD: ${money(p.sellingPrice)}</strong></div>${Number(p.discountPercent)>0?'<p class="product-payment-discount-note">অগ্রিমে '+money(advanceDiscountPrice(p))+' ('+Number(p.discountPercent)+'% ছাড়)</p>':''}</div></article>`).join("");
   strip.querySelectorAll("[data-featured-product]").forEach(card => {
     const open = () => chooseProduct(card.dataset.featuredProduct);
     card.addEventListener("click", open);
@@ -263,14 +263,12 @@ function renderProducts() {
         <div class="product-info">
           <h3>${escapeHtml(p.name)}</h3>
           <div class="product-bottom">
-            <span class="price">
-              ${Number(p.discountPercent) > 0
-                ? `<del class="old-price">${money(p.sellingPrice)}</del>`
-                : (p.originalPrice !== null && p.originalPrice !== undefined && p.originalPrice > p.sellingPrice ? `<del class="old-price">${money(p.originalPrice)}</del>` : "")}
-              <strong>${money(advanceDiscountPrice(p))}</strong>
+            <span class="price price-options">
+              <strong>COD: ${money(p.sellingPrice)}</strong>
+              ${Number(p.discountPercent)>0?'<small>অগ্রিমে '+money(advanceDiscountPrice(p))+' · '+Number(p.discountPercent)+'% ছাড়</small>':(p.originalPrice!==null&&p.originalPrice!==undefined&&Number(p.originalPrice)>Number(p.sellingPrice)?'<small><del>'+money(p.originalPrice)+'</del></small>':'')}
             </span>
           </div>
-          ${advanceDiscountNote(p)}
+          
           <div class="product-card-actions">
             <button class="buy-button" data-buy="${escapeHtml(p.id)}" ${outOfStock || !hasPrice ? "disabled" : ""}>
               ${outOfStock ? "স্টক নেই" : !hasPrice ? "দাম আসছে" : "অর্ডার নাও"}
@@ -578,27 +576,23 @@ function updateOrderSummary() {
   document.querySelector("#advance-product-total").textContent=money(subtotal-discount);
   document.querySelector("#advance-delivery").textContent=dText;
   document.querySelector("#advance-total").textContent=tText;
-  // Keep the product detail price synchronized with the selected payment method.
+  // Product detail always shows the COD price as the base price; advance savings are stated separately.
   if (!cartCheckoutMode && chosenProduct) {
     const productPrice = Number(chosenProduct.sellingPrice || 0);
     const advancePercent = Number(chosenProduct.discountPercent || 0);
     const advancePrice = advanceDiscountPrice(chosenProduct);
-    const showAdvance = method === "advance" && advancePercent > 0;
-    const displayPrice = method === "advance" ? advancePrice : productPrice;
-    const crossedPrice = advancePercent > 0 ? (showAdvance ? productPrice : advancePrice) : chosenProduct.originalPrice;
-    document.querySelector("#item-price").textContent = money(displayPrice);
+    document.querySelector("#item-price").textContent = money(productPrice);
     const oldPrice = document.querySelector("#item-old-price");
-    const hasCrossedPrice = Number(crossedPrice) > Number(displayPrice);
-    oldPrice.hidden = !hasCrossedPrice;
-    oldPrice.textContent = hasCrossedPrice ? money(crossedPrice) : "";
+    const originalPrice = Number(chosenProduct.originalPrice);
+    const hasOriginal = advancePercent <= 0 && Number.isFinite(originalPrice) && originalPrice > productPrice;
+    oldPrice.hidden = !hasOriginal;
+    oldPrice.textContent = hasOriginal ? money(originalPrice) : "";
     const paymentDiscountNote = document.querySelector("#detail-payment-discount-note");
     if (paymentDiscountNote) {
       paymentDiscountNote.hidden = advancePercent <= 0;
       const savingPerUnit = Math.max(0, productPrice - advancePrice);
       paymentDiscountNote.textContent = advancePercent > 0
-        ? (showAdvance
-          ? `অগ্রিম ডেলিভারি চার্জ বেছে নিয়েছেন: এখনকার পণ্যমূল্য ${money(advancePrice)}। ক্যাশ অন ডেলিভারি মূল্য ${money(productPrice)}। আপনি প্রতি পিসে সাশ্রয় করছেন ${money(savingPerUnit)} (${advancePercent}%)।`
-          : `ক্যাশ অন ডেলিভারি মূল্য ${money(productPrice)}। অগ্রিম ডেলিভারি চার্জ বেছে নিলে মূল্য হবে ${money(advancePrice)}—প্রতি পিসে সাশ্রয় ${money(savingPerUnit)} (${advancePercent}%)।`)
+        ? `অগ্রিম ডেলিভারি চার্জ দিলে: ${money(advancePrice)} (প্রতি পিসে ${money(savingPerUnit)} সাশ্রয়, ${advancePercent}% ছাড়)।`
         : "";
     }
   }
@@ -919,17 +913,18 @@ function chooseProduct(id, pushHistory = true) {
   updateSelectedProductSEO(chosenProduct);
   const advancePercent = Number(chosenProduct.discountPercent || 0);
   const hasAdvanceDiscount = advancePercent > 0;
-  document.querySelector("#item-price").textContent = money(advanceDiscountPrice(chosenProduct));
-
+  document.querySelector("#item-price").textContent = money(chosenProduct.sellingPrice);
   const oldPrice = document.querySelector("#item-old-price");
-  const oldValue = hasAdvanceDiscount ? chosenProduct.sellingPrice : chosenProduct.originalPrice;
-  const hasDiscount = Number(oldValue) > Number(advanceDiscountPrice(chosenProduct));
-  oldPrice.hidden = !hasDiscount;
-  oldPrice.textContent = hasDiscount ? money(oldValue) : "";
+  const originalPrice = Number(chosenProduct.originalPrice);
+  const hasOriginalPrice = !hasAdvanceDiscount && Number.isFinite(originalPrice) && originalPrice > Number(chosenProduct.sellingPrice);
+  oldPrice.hidden = !hasOriginalPrice;
+  oldPrice.textContent = hasOriginalPrice ? money(originalPrice) : "";
   const paymentDiscountNote = document.querySelector("#detail-payment-discount-note");
   if (paymentDiscountNote) {
+    const advancePrice = advanceDiscountPrice(chosenProduct);
+    const saving = Number(chosenProduct.sellingPrice) - advancePrice;
     paymentDiscountNote.hidden = !hasAdvanceDiscount;
-    paymentDiscountNote.textContent = hasAdvanceDiscount ? `অগ্রিম ডেলিভারি চার্জ দিলে পণ্যের দামে ${advancePercent}% ছাড় প্রযোজ্য। ক্যাশ অন ডেলিভারিতে দাম ${money(chosenProduct.sellingPrice)}।` : "";
+    paymentDiscountNote.textContent = hasAdvanceDiscount ? `অগ্রিম ডেলিভারি চার্জ দিলে: ${money(advancePrice)} (প্রতি পিসে ${money(saving)} সাশ্রয়, ${advancePercent}% ছাড়)।` : "";
   }
 
   const category = String(chosenProduct.category || "অন্যান্য").replace(/[-_]/g, " ").replace(/\b\w/g, letter => letter.toUpperCase());
