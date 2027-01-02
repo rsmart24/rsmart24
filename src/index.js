@@ -341,6 +341,11 @@ async function ensureOrderSchemaUncached(env) {
       }
     }
   }
+  // Convert legacy admin prices from the former advance-discount formula.
+  // Old records stored the entered price as selling_price * (100 - percent) / 100
+  // and copied selling_price into original_price. Clearing original_price makes
+  // this migration idempotent and lets the percentage create the new crossed-out price.
+  await env.DB.prepare("UPDATE product_settings SET selling_price = ROUND(selling_price * (100 - discount_percent) / 100), original_price = NULL WHERE original_price = selling_price AND original_price IS NOT NULL AND discount_percent BETWEEN 10 AND 20").run();
   await env.DB.prepare("CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_submission_key ON orders(submission_key)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS public_order_phone_limits (phone_hash TEXT PRIMARY KEY, request_count INTEGER NOT NULL DEFAULT 0, window_started_at INTEGER NOT NULL, blocked_until INTEGER NOT NULL DEFAULT 0)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS dhamaaka_offer_settings (id INTEGER PRIMARY KEY CHECK (id = 1), product_id TEXT, discount_percent INTEGER NOT NULL DEFAULT 30, enabled INTEGER NOT NULL DEFAULT 0, updated_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
