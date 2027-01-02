@@ -545,7 +545,7 @@ function updateOrderSummary() {
   if (!chosenProduct) return;
   const quantity = Math.max(1, Math.min(20, Number(document.querySelector("#order-quantity")?.value || 1)));
   const district = document.querySelector("#customerDistrict")?.value || "";
-  const normalizedDistrict = district.trim().toLowerCase().replace(/[\\s-]+/g, "");
+  const normalizedDistrict = district.trim().toLowerCase().replace(/[\s-]+/g, "");
   const isDhakaDistrict = ["ঢাকা", "dhaka", "ঢাকাজেলা", "dhakadistrict"].includes(normalizedDistrict);
   const delivery = district ? (isDhakaDistrict ? 70 : 130) : null;
   const subtotal = cartCheckoutMode && chosenCartItems?.length
