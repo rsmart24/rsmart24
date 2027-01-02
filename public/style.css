@@ -4501,7 +4501,6 @@ body.image-lightbox-open { overflow: hidden; }
 .featured-product-price { display:flex; flex-direction:column; gap:4px; }
 .featured-product-price strong { font-size:15px; }
 .detail-price-row { align-items:baseline; flex-wrap:wrap; gap:8px; }
-#detail-payment-discount-note { display:block; }
 @media(max-width:600px) {
   .price-options strong { font-size:14px; }
   .price-options small { font-size:10px; }
