@@ -4478,3 +4478,17 @@ body.image-lightbox-open { overflow: hidden; }
 
 
 .product-card.is-share-target{outline:3px solid #f59e0b;outline-offset:5px;box-shadow:0 0 0 7px rgba(245,158,11,.14);}
+
+
+/* RS MART: make advance-payment discount unmistakable at checkout */
+.payment-option-advance .advance-discount-badge{
+  display:inline-flex!important;align-items:center;justify-content:center;
+  padding:6px 13px!important;border:2px solid #be123c;
+  border-radius:999px;background:linear-gradient(120deg,#e11d48,#be123c)!important;
+  color:#fff!important;font-size:16px!important;font-weight:950!important;
+  line-height:1.2;letter-spacing:.2px;box-shadow:0 3px 10px rgba(190,18,60,.22);
+}
+.payment-option-advance.has-discount .advance-discount-badge{animation:advanceDiscountPulse 2s ease-in-out infinite}
+@keyframes advanceDiscountPulse{0%,100%{box-shadow:0 3px 10px rgba(190,18,60,.2)}50%{box-shadow:0 0 0 4px rgba(225,29,72,.13),0 5px 15px rgba(190,18,60,.3)}}
+@media(prefers-reduced-motion:reduce){.payment-option-advance.has-discount .advance-discount-badge{animation:none}}
+@media(max-width:600px){.payment-option-advance .advance-discount-badge{font-size:15px!important;padding:5px 10px!important}}
