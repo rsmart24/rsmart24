@@ -274,23 +274,16 @@
           </div>
           <label>পরিমাণ<input name="quantity" id="order-quantity" type="number" min="1" max="20" value="1" required></label>
           <section class="payment-choice">
-            <h3>পেমেন্ট পদ্ধতি নির্বাচন করুন</h3>
-            <label class="payment-option payment-option-cod" for="payment-cod"><input id="payment-cod" type="radio" name="paymentMethod" value="cod" checked> <span class="payment-option-content"><b class="payment-option-title">১. ক্যাশ অন ডেলিভারি <em>নিরাপদ ও সহজ</em></b><small>পণ্য হাতে পেয়ে মূল্য পরিশোধ করুন।</small><span class="payment-mini-breakdown"><span>পণ্যের মোট <b id="cod-subtotal">৳—</b></span><span>ডেলিভারি <b id="cod-delivery">ঠিকানা নির্বাচন করুন</b></span><strong>সর্বমোট <b id="cod-total">ঠিকানা নির্বাচন করুন</b></strong></span></span></label>
-            <label class="payment-option payment-option-advance" for="payment-advance"><input id="payment-advance" type="radio" name="paymentMethod" value="advance"> <span class="payment-option-content"><b class="payment-option-title">২. অগ্রিম ডেলিভারি চার্জ <em class="advance-discount-badge" id="advance-discount-badge">বিশেষ ছাড়</em></b><small>শুধু ডেলিভারি চার্জ অগ্রিম দিন, পণ্যের দামে ছাড় পান।</small><span class="payment-mini-breakdown advance-mini-breakdown"><span class="advance-price-formula"><span>পণ্যের মোট</span><b><del id="advance-subtotal">৳—</del> − <span id="advance-discount-amount">৳0</span> = <strong id="advance-product-total">৳—</strong></b></span><span>ডেলিভারি <b id="advance-delivery">ঠিকানা নির্বাচন করুন</b></span><strong><span id="advance-total-label">ছাড়ের পর পণ্যের দাম (ডেলিভারি ছাড়া)</span> <b id="advance-total">৳—</b></strong></span></span></label>
-            <div id="bkash-payment-box" class="bkash-payment-box" hidden>
-              <h4>বিকাশ Send Money</h4>
-              <p>বিকাশ অ্যাপ থেকে নিচের নম্বরে Send Money করুন। পাঠাতে হবে শুধু ডেলিভারি চার্জ: <b id="advance-payment-amount">ঠিকানা নির্বাচন করুন</b></p>
-              <div class="bkash-number">01716862470 <button type="button" id="copy-bkash-number">নম্বর কপি</button></div>
-              <ol><li>উপরের নম্বরে Send Money নির্বাচন করুন।</li><li>নিচে দেখানো অগ্রিম ডেলিভারি চার্জ পাঠান।</li><li>সফল হলে Transaction ID লিখুন।</li></ol>
-              <label>বিকাশ Transaction ID<input name="transactionId" id="transaction-id" maxlength="20" placeholder="যেমন: 8A1B2C3D4E" autocomplete="off"></label>
-              <small id="transaction-id-hint">৮–১২ অক্ষরের Transaction ID লিখুন। ফরম্যাট ঠিক থাকলে ✓ দেখাবে। আসল পেমেন্ট অ্যাডমিন যাচাই করবেন।</small>
+            <h3>পেমেন্ট</h3>
+            <div class="payment-option payment-option-cod is-selected">
+              <span class="payment-option-content"><b class="payment-option-title">ক্যাশ অন ডেলিভারি</b><small>পণ্য হাতে পেয়ে মূল্য পরিশোধ করুন।</small><span class="payment-mini-breakdown"><span>পণ্যের মোট <b id="cod-subtotal">৳—</b></span><span>ডেলিভারি <b id="cod-delivery">ঠিকানা নির্বাচন করুন</b></span><strong>সর্বমোট <b id="cod-total">ঠিকানা নির্বাচন করুন</b></strong></span></span>
             </div>
           </section>
           <div id="cart-checkout-summary" class="cart-checkout-summary" hidden></div>
           <div class="order-total-box" id="order-total-box">
             <div><span>পণ্যের মোট দাম</span><b id="subtotal-value">৳—</b></div>
             <div><span>ডেলিভারি চার্জ</span><b id="delivery-value">ঠিকানা নির্বাচন করুন</b></div>
-            <div id="discount-row" hidden><span>অগ্রিম পেমেন্ট ছাড়</span><b id="discount-value">৳0</b></div>
+            <div id="discount-row" hidden><span>ছাড়</span><b id="discount-value">৳0</b></div>
             <div class="grand-total"><span id="grand-total-label">সর্বমোট (ডেলিভারি ছাড়া)</span><b id="grand-total-value">৳—</b></div>
           </div>
           <label>অতিরিক্ত নির্দেশনা (ঐচ্ছিক)<textarea name="customerNote" rows="3" maxlength="500" placeholder="কিছু জানাতে চাইলে লিখুন"></textarea></label>
@@ -308,7 +301,7 @@
     <p>আপনার অর্ডার নম্বর:</p>
     <strong id="success-order-id"></strong>
     <p>আপনার অর্ডারটি আমরা পেয়েছি। আমাদের প্রতিনিধি ফোন করে অর্ডার নিশ্চিত করবেন—অনুগ্রহ করে ফোনটি সচল রাখুন।</p>
-    <p class="order-success-next-step">অগ্রিম ডেলিভারি চার্জ দিলে Transaction ID ও পেমেন্টের তথ্য যাচাইয়ের পর অর্ডার প্রসেস করা হবে।</p>
+    <p class="order-success-next-step">আমাদের প্রতিনিধি ফোন করে অর্ডার নিশ্চিত করবেন।</p>
     <div class="order-success-help-links"><a href="/delivery-policy.html">ডেলিভারি তথ্য</a><a href="/faq.html">সাধারণ প্রশ্ন</a><a href="/return-refund.html">রিটার্ন নীতিমালা</a></div>
     <a class="order-success-whatsapp" href="https://wa.me/8801716862470" target="_blank" rel="noopener noreferrer">☏ WhatsApp-এ যোগাযোগ করুন</a>
     <button type="button" id="close-order-success">ঠিক আছে</button>
@@ -400,6 +393,6 @@
     })();
   </script>
 
-  <script src="/app.js?v=cod-default-discount-20270102-1"></script>
+  <script src="/app.js?v=simple-cod-discount-20270102-2"></script>
 </body>
 </html>
