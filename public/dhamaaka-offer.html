@@ -261,8 +261,6 @@ async function init(){
   if(validSizes.includes(previous))sizeSelect.value=previous;
  });
  $('customer-phone').addEventListener('input',event=>{const input=event.target;input.value=input.value.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[^0-9+]/g,'');const valid=/^(?:01[3-9][0-9]{8}|\+8801[3-9][0-9]{8}|8801[3-9][0-9]{8})$/.test(input.value);input.setCustomValidity(input.value&&!valid?'সঠিক বাংলাদেশি মোবাইল নম্বর লিখুন।':'');$('phone-hint').textContent=valid?'✓ মোবাইল নম্বর সঠিক।':'১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর লিখুন।';});
- $('transaction-id').addEventListener('input',event=>{event.target.value=event.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');const valid=/^[A-Z0-9]{8,12}$/.test(event.target.value);$('transaction-hint').textContent=valid?'✓ Transaction ID-এর ফরম্যাট সঠিক।':'৮–১২ অক্ষরের Transaction ID লিখুন।';});
- $('copy-bkash').addEventListener('click',async()=>{try{await navigator.clipboard.writeText('01716862470');$('message').textContent='বিকাশ নম্বর কপি হয়েছে।';}catch{$('message').textContent='বিকাশ নম্বর: 01716862470';}});
  await setupAddressDropdowns();renderPieces();updateSummary();
 }
 $('offer-form').addEventListener('input',updateSummary);
