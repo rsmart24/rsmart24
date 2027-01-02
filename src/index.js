@@ -341,6 +341,11 @@ async function ensureOrderSchemaUncached(env) {
       }
     }
   }
+  // Convert legacy admin prices from the former advance-discount formula.
+  // Old records stored the entered price as selling_price * (100 - percent) / 100
+  // and copied selling_price into original_price. Clearing original_price makes
+  // this migration idempotent and lets the percentage create the new crossed-out price.
+  await env.DB.prepare("UPDATE product_settings SET selling_price = ROUND(selling_price * (100 - discount_percent) / 100), original_price = NULL WHERE original_price = selling_price AND original_price IS NOT NULL AND discount_percent BETWEEN 10 AND 20").run();
   await env.DB.prepare("CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_submission_key ON orders(submission_key)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS public_order_phone_limits (phone_hash TEXT PRIMARY KEY, request_count INTEGER NOT NULL DEFAULT 0, window_started_at INTEGER NOT NULL, blocked_until INTEGER NOT NULL DEFAULT 0)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS dhamaaka_offer_settings (id INTEGER PRIMARY KEY CHECK (id = 1), product_id TEXT, discount_percent INTEGER NOT NULL DEFAULT 30, enabled INTEGER NOT NULL DEFAULT 0, updated_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
@@ -533,9 +538,9 @@ function renderSeoProductPage(product, origin, relatedProducts = []) {
   const imageMarkup = image
     ? '<img class="product-image" src="' + seoEscapeHtml(image) + '" alt="' + seoEscapeHtml(name + " - RS Mart পণ্যের ছবি") + '" loading="eager" decoding="async">'
     : '<div class="product-image image-placeholder">ছবি পাওয়া যায়নি</div>';
-  const oldPrice = Number(product.originalPrice || 0) > price
-    ? '<del>' + Number(product.originalPrice).toLocaleString("en-BD") + ' টাকা</del>'
-    : "";
+  const discountPercent = Number(product.discountPercent || 0);
+  const oldPriceValue = discountPercent > 0 ? Math.round(price * (1 + discountPercent / 100)) : Number(product.originalPrice || 0);
+  const oldPrice = oldPriceValue > price ? '<del>' + oldPriceValue.toLocaleString("en-BD") + ' টাকা</del>' : "";
   const variants = Array.isArray(product.variants) ? product.variants : [];
   const colors = [...new Set(variants.map(v => v.color).filter(Boolean))];
   const sizes = [...new Set(variants.map(v => v.size).filter(Boolean))];
@@ -549,9 +554,11 @@ function renderSeoProductPage(product, origin, relatedProducts = []) {
   const relatedName = String(item.name || "পণ্য");
   const relatedImage = seoAbsoluteImage(item.images?.[0], origin);
   const relatedPrice = Number(item.sellingPrice || 0);
+  const relatedPercent = Number(item.discountPercent || 0);
+  const relatedOldPrice = relatedPercent > 0 ? Math.round(relatedPrice * (1 + relatedPercent / 100)) : Number(item.originalPrice || 0);
   return '<a class="related-card" href="/product/' + encodeURIComponent(String(item.id)) + '">' +
     (relatedImage ? '<img src="' + seoEscapeHtml(relatedImage) + '" alt="' + seoEscapeHtml(relatedName + " - RS Mart পণ্যের ছবি") + '" loading="lazy" decoding="async">' : '') +
-    '<strong>' + seoEscapeHtml(relatedName) + '</strong><span>' + relatedPrice.toLocaleString("en-BD") + ' টাকা</span></a>';
+    '<strong>' + seoEscapeHtml(relatedName) + '</strong><span>' + relatedPrice.toLocaleString("en-BD") + ' টাকা' + (relatedOldPrice > relatedPrice ? ' <del>' + relatedOldPrice.toLocaleString("en-BD") + ' টাকা</del>' : '') + '</span></a>';
 }).join("")}</div></section>` : "";
   return `<!doctype html>
 <html lang="bn">
@@ -684,7 +691,7 @@ async function saveProductSettings(request, env, productId) {
   if (originalPrice !== null && (!Number.isSafeInteger(originalPrice) || originalPrice < 0)) return json({ error: "পুরোনো দাম সঠিকভাবে লিখুন।" }, 400);
 
   const discountPercent = has("discountPercent") ? Number(body.discountPercent) : Number(existing?.discount_percent || 0);
-  if (!Number.isInteger(discountPercent) || discountPercent < 0 || discountPercent > 90) return json({ error: "অগ্রিম পেমেন্ট ছাড় ০ থেকে ৯০ শতাংশের মধ্যে দিন।" }, 400);
+  if (!Number.isInteger(discountPercent) || discountPercent < 0 || discountPercent > 90) return json({ error: "ছাড় ০ থেকে ৯০ শতাংশের মধ্যে দিন।" }, 400);
 
   const category = has("category") ? String(body.category ?? "").trim().slice(0, 100) : String(existing?.category || "");
   const isVisible = has("isVisible") ? (body.isVisible === false ? 0 : 1) : Number(existing?.is_visible ?? 1);
@@ -889,14 +896,11 @@ async function createOrder(request, env) {
     const unitPrice = Number(settings.selling_price);
     if (!Number.isSafeInteger(unitPrice) || unitPrice < 1) return json({error:"একটি পণ্যের দাম সঠিক নয়।"},400);
     const lineSubtotal = unitPrice * quantity;
-    const baseAdvancePercent = body.paymentMethod === "advance" ? Number(settings.discount_percent || 0) : 0;
-    // Apply the product's existing advance discount first; Dhamaaka's extra discount is calculated on that already-discounted price.
-    const baseDiscountedUnitPrice = baseAdvancePercent > 0
-      ? Math.max(0, Math.round(unitPrice * (100 - baseAdvancePercent) / 100))
+    // Product discountPercent creates only a crossed-out reference price.
+    // The selling price entered by the admin remains the actual order price.
+    const discountedUnitPrice = dhamaakaOffer
+      ? Math.max(0, Math.round(unitPrice * (100 - Number(dhamaakaOffer.discount_percent)) / 100))
       : unitPrice;
-    const discountedUnitPrice = dhamaakaOffer && body.paymentMethod === "advance"
-      ? Math.max(0, Math.round(baseDiscountedUnitPrice * (100 - Number(dhamaakaOffer.discount_percent)) / 100))
-      : baseDiscountedUnitPrice;
     const discountPercent = unitPrice > 0 ? Math.round((unitPrice - discountedUnitPrice) * 100 / unitPrice) : 0;
     const discountAmount = (unitPrice - discountedUnitPrice) * quantity;
     subtotal += lineSubtotal; totalDiscount += discountAmount; totalQuantity += quantity;
@@ -905,12 +909,11 @@ async function createOrder(request, env) {
   const district = String(body.customerDistrict || "").trim().toLowerCase().replace(/[\s-]+/g, "");
   const isDhakaDistrict = ["ঢাকা", "dhaka", "ঢাকাজেলা", "dhakadistrict"].includes(district);
   const deliveryCharge = isDhakaDistrict ? 70 : 130;
-  const paymentMethod = body.paymentMethod === "advance" ? "advance" : "cod";
+  const paymentMethod = "cod";
   const totalAmount = subtotal + deliveryCharge - totalDiscount;
-  const advancePaymentAmount = paymentMethod === "advance" ? deliveryCharge : 0;
-  const transactionId = String(body.transactionId || "").trim().toUpperCase();
-  const transactionIdFormatValid = paymentMethod === "advance" && /^[A-Z0-9]{8,12}$/.test(transactionId);
-  if (paymentMethod === "advance" && !transactionIdFormatValid) return json({error:"বিকাশ Transaction ID সঠিক ফরম্যাটে দিন (৮–১২ অক্ষরের আলফানিউমেরিক আইডি)।"},400);
+  const advancePaymentAmount = 0;
+  const transactionId = "";
+  const transactionIdFormatValid = false;
   if (!Number.isSafeInteger(totalAmount) || totalAmount < 0) return json({error:"অর্ডারের মোট মূল্য সঠিক নয়।"},400);
   const orderId = crypto.randomUUID();
   const first = orderItems[0];
