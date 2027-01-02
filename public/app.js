@@ -268,7 +268,7 @@ function renderProducts() {
               ${Number(p.discountPercent)>0?'<small>অগ্রিমে '+money(advanceDiscountPrice(p))+' · '+Number(p.discountPercent)+'% ছাড়</small>':(p.originalPrice!==null&&p.originalPrice!==undefined&&Number(p.originalPrice)>Number(p.sellingPrice)?'<small><del>'+money(p.originalPrice)+'</del></small>':'')}
             </span>
           </div>
-          ${advanceDiscountNote(p)}
+          
           <div class="product-card-actions">
             <button class="buy-button" data-buy="${escapeHtml(p.id)}" ${outOfStock || !hasPrice ? "disabled" : ""}>
               ${outOfStock ? "স্টক নেই" : !hasPrice ? "দাম আসছে" : "অর্ডার নাও"}
