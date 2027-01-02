@@ -684,7 +684,7 @@ async function saveProductSettings(request, env, productId) {
   if (originalPrice !== null && (!Number.isSafeInteger(originalPrice) || originalPrice < 0)) return json({ error: "পুরোনো দাম সঠিকভাবে লিখুন।" }, 400);
 
   const discountPercent = has("discountPercent") ? Number(body.discountPercent) : Number(existing?.discount_percent || 0);
-  if (!Number.isInteger(discountPercent) || discountPercent < 0 || discountPercent > 90) return json({ error: "অগ্রিম পেমেন্ট ছাড় ০ থেকে ৯০ শতাংশের মধ্যে দিন।" }, 400);
+  if (!Number.isInteger(discountPercent) || discountPercent < 0 || discountPercent > 90) return json({ error: "ছাড় ০ থেকে ৯০ শতাংশের মধ্যে দিন।" }, 400);
 
   const category = has("category") ? String(body.category ?? "").trim().slice(0, 100) : String(existing?.category || "");
   const isVisible = has("isVisible") ? (body.isVisible === false ? 0 : 1) : Number(existing?.is_visible ?? 1);
@@ -889,14 +889,11 @@ async function createOrder(request, env) {
     const unitPrice = Number(settings.selling_price);
     if (!Number.isSafeInteger(unitPrice) || unitPrice < 1) return json({error:"একটি পণ্যের দাম সঠিক নয়।"},400);
     const lineSubtotal = unitPrice * quantity;
-    const baseAdvancePercent = body.paymentMethod === "advance" ? Number(settings.discount_percent || 0) : 0;
-    // Apply the product's existing advance discount first; Dhamaaka's extra discount is calculated on that already-discounted price.
-    const baseDiscountedUnitPrice = baseAdvancePercent > 0
-      ? Math.max(0, Math.round(unitPrice * (100 - baseAdvancePercent) / 100))
+    // Product discountPercent creates only a crossed-out reference price.
+    // The selling price entered by the admin remains the actual order price.
+    const discountedUnitPrice = dhamaakaOffer
+      ? Math.max(0, Math.round(unitPrice * (100 - Number(dhamaakaOffer.discount_percent)) / 100))
       : unitPrice;
-    const discountedUnitPrice = dhamaakaOffer && body.paymentMethod === "advance"
-      ? Math.max(0, Math.round(baseDiscountedUnitPrice * (100 - Number(dhamaakaOffer.discount_percent)) / 100))
-      : baseDiscountedUnitPrice;
     const discountPercent = unitPrice > 0 ? Math.round((unitPrice - discountedUnitPrice) * 100 / unitPrice) : 0;
     const discountAmount = (unitPrice - discountedUnitPrice) * quantity;
     subtotal += lineSubtotal; totalDiscount += discountAmount; totalQuantity += quantity;
@@ -905,12 +902,11 @@ async function createOrder(request, env) {
   const district = String(body.customerDistrict || "").trim().toLowerCase().replace(/[\s-]+/g, "");
   const isDhakaDistrict = ["ঢাকা", "dhaka", "ঢাকাজেলা", "dhakadistrict"].includes(district);
   const deliveryCharge = isDhakaDistrict ? 70 : 130;
-  const paymentMethod = body.paymentMethod === "advance" ? "advance" : "cod";
+  const paymentMethod = "cod";
   const totalAmount = subtotal + deliveryCharge - totalDiscount;
-  const advancePaymentAmount = paymentMethod === "advance" ? deliveryCharge : 0;
-  const transactionId = String(body.transactionId || "").trim().toUpperCase();
-  const transactionIdFormatValid = paymentMethod === "advance" && /^[A-Z0-9]{8,12}$/.test(transactionId);
-  if (paymentMethod === "advance" && !transactionIdFormatValid) return json({error:"বিকাশ Transaction ID সঠিক ফরম্যাটে দিন (৮–১২ অক্ষরের আলফানিউমেরিক আইডি)।"},400);
+  const advancePaymentAmount = 0;
+  const transactionId = "";
+  const transactionIdFormatValid = false;
   if (!Number.isSafeInteger(totalAmount) || totalAmount < 0) return json({error:"অর্ডারের মোট মূল্য সঠিক নয়।"},400);
   const orderId = crypto.randomUUID();
   const first = orderItems[0];
