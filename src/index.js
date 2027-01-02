@@ -533,9 +533,9 @@ function renderSeoProductPage(product, origin, relatedProducts = []) {
   const imageMarkup = image
     ? '<img class="product-image" src="' + seoEscapeHtml(image) + '" alt="' + seoEscapeHtml(name + " - RS Mart পণ্যের ছবি") + '" loading="eager" decoding="async">'
     : '<div class="product-image image-placeholder">ছবি পাওয়া যায়নি</div>';
-  const oldPrice = Number(product.originalPrice || 0) > price
-    ? '<del>' + Number(product.originalPrice).toLocaleString("en-BD") + ' টাকা</del>'
-    : "";
+  const discountPercent = Number(product.discountPercent || 0);
+  const oldPriceValue = discountPercent > 0 ? Math.round(price * (1 + discountPercent / 100)) : Number(product.originalPrice || 0);
+  const oldPrice = oldPriceValue > price ? '<del>' + oldPriceValue.toLocaleString("en-BD") + ' টাকা</del>' : "";
   const variants = Array.isArray(product.variants) ? product.variants : [];
   const colors = [...new Set(variants.map(v => v.color).filter(Boolean))];
   const sizes = [...new Set(variants.map(v => v.size).filter(Boolean))];
@@ -549,9 +549,11 @@ function renderSeoProductPage(product, origin, relatedProducts = []) {
   const relatedName = String(item.name || "পণ্য");
   const relatedImage = seoAbsoluteImage(item.images?.[0], origin);
   const relatedPrice = Number(item.sellingPrice || 0);
+  const relatedPercent = Number(item.discountPercent || 0);
+  const relatedOldPrice = relatedPercent > 0 ? Math.round(relatedPrice * (1 + relatedPercent / 100)) : Number(item.originalPrice || 0);
   return '<a class="related-card" href="/product/' + encodeURIComponent(String(item.id)) + '">' +
     (relatedImage ? '<img src="' + seoEscapeHtml(relatedImage) + '" alt="' + seoEscapeHtml(relatedName + " - RS Mart পণ্যের ছবি") + '" loading="lazy" decoding="async">' : '') +
-    '<strong>' + seoEscapeHtml(relatedName) + '</strong><span>' + relatedPrice.toLocaleString("en-BD") + ' টাকা</span></a>';
+    '<strong>' + seoEscapeHtml(relatedName) + '</strong><span>' + relatedPrice.toLocaleString("en-BD") + ' টাকা' + (relatedOldPrice > relatedPrice ? ' <del>' + relatedOldPrice.toLocaleString("en-BD") + ' টাকা</del>' : '') + '</span></a>';
 }).join("")}</div></section>` : "";
   return `<!doctype html>
 <html lang="bn">
